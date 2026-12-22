@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useMotionValue, useSpring } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Spring config for each comet tail ghost — progressively looser
 const SPRINGS = [
@@ -22,9 +22,7 @@ const GHOST_STYLE = [
 ];
 
 export default function CustomCursor() {
-  const [isPointer, setIsPointer] = useState(false);
-  const [isClicking, setIsClicking] = useState(false);
-  const [isHidden, setIsHidden]   = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
 
   // Leader: raw mouse position (no lag)
   const mx = useMotionValue(-300);
@@ -36,23 +34,73 @@ export default function CustomCursor() {
     y: useSpring(my, cfg),
   }));
 
+  // Pointer/click visual state is mutated directly on the DOM (refs), not React
+  // state — this runs on every mousemove/mousedown/mouseup, and routing it
+  // through setState would re-render this always-mounted component on every
+  // pointer event, which is unnecessary overhead and (observed in practice)
+  // can contend with unrelated state updates elsewhere on the page during a
+  // real click. Direct style mutation sidesteps that entirely.
+  const ringRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const isPointerRef = useRef(false);
+  const isClickingRef = useRef(false);
+
   useEffect(() => {
+    const applyVisualState = () => {
+      const isPointer = isPointerRef.current;
+      const isClicking = isClickingRef.current;
+
+      const dotSize = isClicking ? 6 : isPointer ? 10 : 8;
+      const ringSize = isPointer ? 34 : 0;
+      const ringOpacity = isPointer ? 0.55 : 0;
+      const dotGlow = isClicking
+        ? '0 0 14px rgba(var(--color-primary-rgb), 1), 0 0 28px rgba(var(--color-primary-rgb), 0.5)'
+        : isPointer
+        ? '0 0 10px rgba(var(--color-primary-rgb), 0.9)'
+        : '0 0 6px rgba(var(--color-primary-rgb), 0.7)';
+
+      const ring = ringRef.current;
+      if (ring) {
+        ring.style.width = `${ringSize}px`;
+        ring.style.height = `${ringSize}px`;
+        ring.style.left = `${-ringSize / 2}px`;
+        ring.style.top = `${-ringSize / 2}px`;
+        ring.style.opacity = String(ringOpacity);
+        ring.style.transform = isPointer ? 'scale(1)' : 'scale(0.5)';
+        ring.style.boxShadow = isPointer
+          ? '0 0 14px rgba(var(--color-primary-rgb), 0.3), inset 0 0 8px rgba(var(--color-primary-rgb), 0.06)'
+          : 'none';
+      }
+
+      const dot = dotRef.current;
+      if (dot) {
+        dot.style.width = `${dotSize}px`;
+        dot.style.height = `${dotSize}px`;
+        dot.style.boxShadow = dotGlow;
+        dot.style.transform = `translate(-50%, -50%) scale(${isClicking ? 0.7 : 1})`;
+      }
+    };
+
     const onMove = (e: MouseEvent) => {
       mx.set(e.clientX);
       my.set(e.clientY);
 
       const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-      setIsPointer(
-        !!el && (
-          window.getComputedStyle(el).cursor === 'pointer' ||
-          !!el.closest('a, button, [role="button"], [tabindex]')
-        )
+      const nextIsPointer = !!el && (
+        window.getComputedStyle(el).cursor === 'pointer' ||
+        !!el.closest('a, button, [role="button"], [tabindex]')
       );
+      if (nextIsPointer !== isPointerRef.current) {
+        isPointerRef.current = nextIsPointer;
+        applyVisualState();
+      }
     };
-    const onDown  = () => setIsClicking(true);
-    const onUp    = () => setIsClicking(false);
+    const onDown = () => { isClickingRef.current = true; applyVisualState(); };
+    const onUp   = () => { isClickingRef.current = false; applyVisualState(); };
     const onLeave = () => setIsHidden(true);
     const onEnter = () => setIsHidden(false);
+
+    applyVisualState();
 
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mousedown', onDown);
@@ -69,15 +117,6 @@ export default function CustomCursor() {
   }, [mx, my]);
 
   if (isHidden) return null;
-
-  const dotSize    = isClicking ? 6 : isPointer ? 10 : 8;
-  const ringSize   = isPointer ? 34 : 0;
-  const ringOpacity = isPointer ? 0.55 : 0;
-  const dotGlow    = isClicking
-    ? '0 0 14px rgba(var(--color-primary-rgb), 1), 0 0 28px rgba(var(--color-primary-rgb), 0.5)'
-    : isPointer
-    ? '0 0 10px rgba(var(--color-primary-rgb), 0.9)'
-    : '0 0 6px rgba(var(--color-primary-rgb), 0.7)';
 
   return (
     <>
@@ -101,7 +140,7 @@ export default function CustomCursor() {
               height: g.size,
               borderRadius: '50%',
               backgroundColor: 'var(--color-primary)',
-              opacity: isHidden ? 0 : g.opacity,
+              opacity: g.opacity,
               filter: `blur(${g.blur}px)`,
               transition: 'opacity 0.2s ease',
             }} />
@@ -115,33 +154,28 @@ export default function CustomCursor() {
         style={{ x: mx, y: my, translateX: '-50%', translateY: '-50%' }}
       >
         {/* Expand ring on interactive hover */}
-        <div style={{
-          position: 'absolute',
-          width:  ringSize,
-          height: ringSize,
-          left:   -ringSize / 2,
-          top:    -ringSize / 2,
-          borderRadius: '50%',
-          border: '1.5px solid var(--color-primary)',
-          opacity: ringOpacity,
-          transform: isPointer ? 'scale(1)' : 'scale(0.5)',
-          transition: 'width 0.22s cubic-bezier(0.22,1,0.36,1), height 0.22s cubic-bezier(0.22,1,0.36,1), opacity 0.22s, transform 0.22s',
-          boxShadow: isPointer ? '0 0 14px rgba(var(--color-primary-rgb), 0.3), inset 0 0 8px rgba(var(--color-primary-rgb), 0.06)' : 'none',
-        }} />
+        <div
+          ref={ringRef}
+          style={{
+            position: 'absolute',
+            borderRadius: '50%',
+            border: '1.5px solid var(--color-primary)',
+            transition: 'width 0.22s cubic-bezier(0.22,1,0.36,1), height 0.22s cubic-bezier(0.22,1,0.36,1), opacity 0.22s, transform 0.22s',
+          }}
+        />
 
         {/* Inner precision dot */}
-        <div style={{
-          width:        dotSize,
-          height:       dotSize,
-          borderRadius: '50%',
-          backgroundColor: 'var(--color-primary)',
-          boxShadow:    dotGlow,
-          transform:    `translate(-50%, -50%) scale(${isClicking ? 0.7 : 1})`,
-          transition:   'width 0.12s ease, height 0.12s ease, transform 0.12s ease, box-shadow 0.15s ease',
-          position:     'absolute',
-          top:          '50%',
-          left:         '50%',
-        }} />
+        <div
+          ref={dotRef}
+          style={{
+            borderRadius: '50%',
+            backgroundColor: 'var(--color-primary)',
+            transition:   'width 0.12s ease, height 0.12s ease, transform 0.12s ease, box-shadow 0.15s ease',
+            position:     'absolute',
+            top:          '50%',
+            left:         '50%',
+          }}
+        />
       </motion.div>
     </>
   );
