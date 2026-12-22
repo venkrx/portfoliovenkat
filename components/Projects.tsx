@@ -1,10 +1,12 @@
 'use client';
 
-import { motion, AnimatePresence, useInView } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
+import { motion, useInView } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { cinema } from '@/lib/cinemaAudio';
+import ProjectsTheatre, { screeningMinutes } from './ProjectsTheatre';
 import { FaGithub, FaExternalLinkAlt, FaRobot, FaCode } from 'react-icons/fa';
 
-interface Project {
+export interface Project {
   id: number;
   name: string;
   description: string;
@@ -167,22 +169,6 @@ const allProjects: Project[] = [
     ],
   },
   {
-    id: 6,
-    name: 'Portfolio Website',
-    description: 'This portfolio — built with Next.js, TypeScript, Framer Motion, and TailwindCSS featuring laptop desk cards, custom cursor, and smooth animations.',
-    github_url: 'https://github.com/venkatramks',
-    language: 'TypeScript',
-    topics: ['nextjs', 'framer-motion', 'tailwindcss', 'portfolio'],
-    shelf: 'other',
-    bullets: [
-      'Next.js 16 App Router with TypeScript for fully type-safe component architecture',
-      'Framer Motion scroll-triggered animations: name glow, vertical credits marquee',
-      'Spring comet-trail cursor, flowing conic-gradient laser border on contact panel',
-      'Laptop desk cards with lid-opening animation, OS-style modal window on screen',
-      '100% static export — zero runtime API calls — near-perfect Lighthouse score',
-    ],
-  },
-  {
     id: 105,
     name: 'Database Mgmt System',
     description: 'Full-stack DBMS implementation — relational algebra, query optimization, indexing structures, and transaction management.',
@@ -235,541 +221,642 @@ const allProjects: Project[] = [
   },
 ];
 
-const LANG_META: Record<string, { bar: string; label: string }> = {
-  'Python':           { bar: '#3776ab', label: '#ffe873' },
-  'TypeScript':       { bar: '#3178c6', label: '#ffffff' },
-  'JavaScript':       { bar: '#a87e00', label: '#ffffff' },
-  'Jupyter Notebook': { bar: '#e87535', label: '#ffffff' },
+const LANG_META: Record<string, string> = {
+  'Python':           '#3776ab',
+  'TypeScript':       '#3178c6',
+  'JavaScript':       '#e8b400',
+  'Jupyter Notebook': '#e87535',
 };
 
-function codeLines(seed: number): number[] {
-  return [52, 38, 65, 28, 46, 60].map((base, i) =>
-    base + ((seed * (i + 1) * 13) % 24)
-  );
-}
-
-// Exact screen-overlay position inside the laptop SVG (viewBox 320×218)
-const SCREEN_POS: React.CSSProperties = {
-  position: 'absolute',
-  top:    '5.505%',
-  left:   '4.375%',
-  width:  '91.25%',
-  height: '68.807%',
-  overflow: 'hidden',
-  borderRadius: 3,
+const SHELF_META: Record<'ai' | 'other', { label: string; icon: React.ElementType; rgbVar: string }> = {
+  ai:    { label: 'AI & Machine Learning', icon: FaRobot, rgbVar: 'var(--color-primary-rgb)' },
+  other: { label: 'Web, Tools & CS',       icon: FaCode,  rgbVar: 'var(--color-accent-rgb)' },
 };
 
-// ── Laptop SVG chrome ─────────────────────────────────────────────────────────
-function LaptopChrome() {
-  return (
-    <svg viewBox="0 0 320 218" xmlns="http://www.w3.org/2000/svg"
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-      <rect x="1" y="1" width="318" height="170" rx="4" fill="#18253d" />
-      <rect x="1" y="1" width="318" height="170" rx="4" fill="none" stroke="#2e4264" strokeWidth="1.5" />
-      <rect x="2" y="2" width="316" height="2" rx="1" fill="rgba(255,255,255,0.07)" />
-      <rect x="1" y="1" width="318" height="55" rx="4" fill="rgba(255,255,255,0.025)" />
-      <rect x="14" y="12" width="292" height="150" rx="3" fill="#060c15" />
-      <rect x="14" y="12" width="292" height="150" rx="3" fill="none" stroke="#1a2840" strokeWidth="0.8" />
-      <circle cx="160" cy="7" r="3" fill="#131d2d" stroke="#2a3f5a" strokeWidth="0.8" />
-      <circle cx="160" cy="7" r="1.2" fill="#070d18" />
-      <circle cx="160.7" cy="6.3" r="0.5" fill="rgba(255,255,255,0.3)" />
-      <rect x="0" y="170" width="320" height="3" rx="0" fill="#0c1828" />
-      <line x1="0" y1="170" x2="320" y2="170" stroke="rgba(0,229,255,0.1)" strokeWidth="0.7" />
-      <path d="M 6,173 L 314,173 L 326,215 L -6,215 Z" fill="#0f1e30" />
-      <path d="M 6,173 L 314,173 L 326,215 L -6,215 Z" fill="none" stroke="#243548" strokeWidth="0.8" />
-      <circle cx="308" cy="175.5" r="2" fill="#00ff41" opacity="0.65" />
-      {Array.from({ length: 14 }, (_, k) => (
-        <rect key={`k0-${k}`} x={8 + k * 21.7} y={176} width="19.5" height="3.5" rx="0.8"
-          fill="rgba(255,255,255,0.09)" stroke="rgba(255,255,255,0.04)" strokeWidth="0.3" />
-      ))}
-      {Array.from({ length: 13 }, (_, k) => (
-        <rect key={`k1-${k}`} x={10 + k * 23} y={181.5} width="21" height="4.5" rx="0.8"
-          fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.05)" strokeWidth="0.3" />
-      ))}
-      {Array.from({ length: 12 }, (_, k) => (
-        <rect key={`k2-${k}`} x={18 + k * 23} y={188} width="21" height="4.5" rx="0.8"
-          fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.05)" strokeWidth="0.3" />
-      ))}
-      {Array.from({ length: 11 }, (_, k) => (
-        <rect key={`k3-${k}`} x={24 + k * 24.5} y={194.5} width="21" height="4.5" rx="0.8"
-          fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.05)" strokeWidth="0.3" />
-      ))}
-      <rect x="90" y="201" width="140" height="4" rx="1.2" fill="rgba(255,255,255,0.07)" />
-      <rect x="116" y="207" width="88" height="6.5" rx="1.5"
-        fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.05)" strokeWidth="0.5" />
-    </svg>
-  );
-}
-
-// ── Small code-lines screen preview (card thumbnail) ──────────────────────────
-function CardScreen({ project }: { project: Project }) {
-  const meta  = LANG_META[project.language] ?? { bar: '#1a2840', label: '#ffffff' };
-  const lines = codeLines(project.id);
-  const title = project.name.length > 22 ? project.name.slice(0, 22) + '…' : project.name;
-  return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#06101e' }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '3px 4px 3px 7px', backgroundColor: meta.bar, flexShrink: 0,
-      }}>
-        <span style={{ fontSize: 6, fontFamily: 'ui-monospace,monospace', fontWeight: 600, color: meta.label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {title}
-        </span>
-        <div style={{ width: 8, height: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 6.5, color: meta.label, opacity: 0.8 }}>×</div>
-      </div>
-      <div style={{ flex: 1, padding: '5px 7px', display: 'flex', flexDirection: 'column', gap: 5, overflow: 'hidden' }}>
-        {lines.map((w, i) => (
-          <div key={i} style={{
-            height: 3, width: `${w}%`, borderRadius: 2, flexShrink: 0,
-            backgroundColor:
-              i === 1 || i === 4 ? meta.bar + '55' :
-              i === 3 ? 'rgba(0,255,65,0.3)' : 'rgba(255,255,255,0.1)',
-          }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Laptop card with FLIP-OPEN animation ──────────────────────────────────────
-// Phase timeline when clicked:
-//   0ms      → 'sliding'  : whole laptop glides toward viewer
-//   500ms    → 'flipping' : lid cover rotates away (reveals screen)
-//   1100ms   → modal opens, card resets to 'idle'
-function LaptopCard({
-  project, onClick, delay, isInView,
+// ── Comic-cover flip card ──────────────────────────────────────────────────
+function ProjectCard({
+  project, delay, isInView, rgbVar, issueNo, reel, spot,
 }: {
-  project: Project; onClick: () => void; delay: number; isInView: boolean;
+  project: Project; delay: number; isInView: boolean; rgbVar: string; issueNo: number;
+  reel: boolean; spot: boolean;
 }) {
-  const [phase, setPhase] = useState<'idle' | 'sliding' | 'flipping'>('idle');
+  const [hovering, setHovering] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const flipped = hovering || locked;
+  const langColor = LANG_META[project.language] ?? (rgbVar === 'var(--color-primary-rgb)' ? 'var(--color-primary)' : 'var(--color-accent)');
 
-  const handleClick = () => {
-    if (phase !== 'idle') return;
-    setPhase('sliding');
-    setTimeout(() => setPhase('flipping'), 680);   // wait for slide to fully settle
-    setTimeout(() => { onClick(); setPhase('idle'); }, 1600);
+  const toggleLock = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a')) return;
+    setLocked(l => !l);
   };
-
-  const isAnimating = phase !== 'idle';
 
   return (
     <motion.div
-      className="flex flex-col items-center cursor-none group"
-      initial={{ opacity: 0, y: 30 }}
-      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-      transition={{ duration: 0.45, delay, type: 'spring', stiffness: 120, damping: 16 }}
-      onClick={handleClick}
+      className="flex-shrink-0"
+      initial={{ opacity: 0, y: 36 }}
+      animate={isInView
+        ? { opacity: reel && !spot ? 0.4 : 1, y: 0, scale: spot ? 1.05 : 1 }
+        : { opacity: 0, y: 36, scale: 1 }}
+      transition={{ duration: reel ? 0.5 : 0.55, delay: reel ? 0 : delay, ease: [0.22, 1, 0.36, 1] }}
+      style={{ width: 'min(78vw, 272px)' }}
     >
-      {/* ── Whole laptop slides toward viewer ── */}
-      <motion.div
-        animate={isAnimating
-          ? { y: -32, scale: 1.2, filter: 'drop-shadow(0 24px 52px rgba(0,0,0,0.9)) drop-shadow(0 0 28px rgba(0,255,65,0.28))' }
-          : { y: 0,   scale: 1,   filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.7))' }
-        }
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        whileHover={!isAnimating ? { y: -10, scale: 1.07 } : {}}
-        whileTap={!isAnimating ? { scale: 0.97 } : {}}
-        style={{ width: 155 }}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-pressed={locked}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        onClick={toggleLock}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLocked(l => !l); } }}
+        style={{ perspective: 1400 }}
       >
-        {/* Perspective parent — 3D lid flip lives here */}
-        <div style={{
-          position: 'relative', width: '100%', aspectRatio: '320 / 218',
-          perspective: 700,
-          perspectiveOrigin: '50% 75%',
-        }}>
-          <LaptopChrome />
-
-          {/* Screen content — always present, revealed when lid opens */}
-          <div style={SCREEN_POS}>
-            <CardScreen project={project} />
-          </div>
-
-          {/* ── Lid cover ── starts covering screen, flips away when 'flipping' */}
-          <motion.div
+        <motion.div
+          whileHover={{ scale: 1.025 }}
+          transition={{ duration: 0.25 }}
+          style={{ position: 'relative', width: '100%', height: 384 }}
+        >
+          {/* Flip rotation lives on a plain (non-motion) element — mixing a
+              manual style.transform with Framer's own whileHover-driven
+              transform on the same element causes Framer to silently
+              overwrite the rotateY when it recomputes transform from its
+              own tracked values. */}
+          <div
             style={{
-              ...SCREEN_POS,
-              background: 'linear-gradient(150deg, #0d1e35 0%, #060e1c 55%, #0c1b30 100%)',
-              transformOrigin: 'bottom center',
+              position: 'relative',
+              width: '100%',
+              height: '100%',
               transformStyle: 'preserve-3d',
+              transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+              transition: 'transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
             }}
-            initial={{ rotateX: 0 }}
-            animate={phase === 'flipping' ? { rotateX: -92 } : { rotateX: 0 }}
-            transition={{ duration: 0.85, ease: [0.37, 0, 0.63, 1] }}
           >
-            {/* Subtle reflection/logo on lid */}
+          {/* ══ FRONT — poster cover ══ */}
+          <div
+            className={`pcard-face group${spot ? ' is-spot' : ''}`}
+            style={{
+              position: 'absolute', inset: 0,
+              backfaceVisibility: 'hidden',
+              borderRadius: 18,
+              overflow: 'hidden',
+              border: `2px solid rgba(${rgbVar}, ${spot ? 0.95 : 0.4})`,
+              boxShadow: spot
+                ? `0 14px 44px rgba(0,0,0,0.55), 0 0 46px rgba(${rgbVar}, 0.5), 0 0 0 1px rgba(${rgbVar}, 0.3)`
+                : `0 10px 34px rgba(0,0,0,0.5), 0 0 0 1px rgba(${rgbVar}, 0.06)`,
+              transition: 'box-shadow 0.45s ease, border-color 0.45s ease',
+              backgroundColor: 'var(--bg-card-solid)',
+            }}
+          >
+            {/* Dramatic accent glow */}
             <div style={{
-              position: 'absolute', top: '30%', left: '50%', transform: 'translate(-50%,-50%)',
-              width: '35%', height: '25%',
-              background: 'radial-gradient(ellipse, rgba(255,255,255,0.03) 0%, transparent 70%)',
-              borderRadius: '50%',
+              position: 'absolute', inset: 0,
+              background: `radial-gradient(ellipse at 30% 18%, rgba(${rgbVar}, 0.35) 0%, transparent 55%),
+                           linear-gradient(165deg, rgba(${rgbVar}, 0.14) 0%, transparent 45%)`,
             }} />
-            {/* Sleep indicator LED */}
-            <motion.div
-              animate={{ opacity: [0.35, 0.9, 0.35] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+
+            {/* Halftone dot texture — comic-print feel */}
+            <div style={{
+              position: 'absolute', inset: 0, opacity: 0.5,
+              backgroundImage: `radial-gradient(rgba(${rgbVar}, 0.35) 1px, transparent 1.4px)`,
+              backgroundSize: '7px 7px',
+              maskImage: 'linear-gradient(180deg, black 0%, transparent 70%)',
+              WebkitMaskImage: 'linear-gradient(180deg, black 0%, transparent 70%)',
+            }} />
+
+            {/* Foil sheen sweep on hover */}
+            <div
+              className="pcard-shine"
               style={{
-                position: 'absolute', bottom: 5, right: 9,
-                width: 3, height: 3, borderRadius: '50%',
-                backgroundColor: '#00e676',
-                boxShadow: '0 0 5px rgba(0,230,118,0.75)',
+                position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none',
+                background: 'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.22) 48%, rgba(255,255,255,0.05) 55%, transparent 70%)',
+                opacity: 0,
               }}
             />
-          </motion.div>
 
-          {/* ORG badge */}
-          {project.isOrg && (
+            {/* Corner cut accents */}
             <div style={{
-              position: 'absolute', top: -4, right: -4, zIndex: 10,
-              fontSize: 7, fontWeight: 700, padding: '2px 5px', borderRadius: 100,
-              backgroundColor: '#00ff41', color: '#000',
-              boxShadow: '0 0 6px rgba(0,255,65,0.55)', lineHeight: 1.4,
-            }}>ORG</div>
-          )}
-        </div>
-      </motion.div>
+              position: 'absolute', top: 0, left: 0, width: 0, height: 0,
+              borderTop: `26px solid rgba(${rgbVar}, 0.5)`, borderRight: '26px solid transparent',
+            }} />
+            <div style={{
+              position: 'absolute', bottom: 0, right: 0, width: 0, height: 0,
+              borderBottom: `26px solid rgba(${rgbVar}, 0.22)`, borderLeft: '26px solid transparent',
+            }} />
 
-      <p
-        className="text-center text-[13px] font-semibold leading-snug group-hover:text-primary transition-colors duration-200 mt-2"
-        style={{ color: 'var(--text-muted)', maxWidth: 160 }}
-      >
-        {project.name}
-      </p>
-    </motion.div>
-  );
-}
+            {/* Issue badge */}
+            <div style={{
+              position: 'absolute', top: 12, left: 12,
+              fontFamily: 'ui-monospace, monospace', fontSize: 10, fontWeight: 700,
+              letterSpacing: '0.06em', color: `rgb(${rgbVar})`,
+              padding: '3px 8px', borderRadius: 100,
+              backgroundColor: `rgba(${rgbVar}, 0.14)`, border: `1px solid rgba(${rgbVar}, 0.4)`,
+            }}>
+              FEATURE {String(issueNo).padStart(2, '0')}
+            </div>
 
-// ── OS-style window — with shutdown sequence on close ─────────────────────────
-function ModalScreen({
-  project, onClose, onMaximize, isMaximized,
-}: {
-  project: Project; onClose: () => void; onMaximize: () => void; isMaximized: boolean;
-}) {
-  const meta = LANG_META[project.language] ?? { bar: '#1a2840', label: '#ffffff' };
-  const [shutting, setShutting] = useState(false);
+            {/* ORG ribbon */}
+            {project.isOrg && (
+              <div style={{
+                position: 'absolute', top: 16, right: -30, width: 110,
+                textAlign: 'center', transform: 'rotate(40deg)',
+                backgroundColor: `rgb(${rgbVar})`, color: 'var(--bg-base)',
+                fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em',
+                padding: '2px 0', boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
+              }}>
+                ORG
+              </div>
+            )}
 
-  const handleClose = () => {
-    if (shutting) return;
-    setShutting(true);
-    setTimeout(() => { setShutting(false); onClose(); }, 900);
-  };
+            {/* Title block */}
+            <div style={{
+              position: 'absolute', left: 18, right: 18, top: '38%',
+              display: 'flex', flexDirection: 'column', gap: 10,
+            }}>
+              <h3 style={{
+                fontSize: 'clamp(1.35rem, 6vw, 1.7rem)', fontWeight: 800, lineHeight: 1.08,
+                color: 'var(--text-heading)', letterSpacing: '-0.01em',
+                textShadow: `0 2px 18px rgba(${rgbVar}, 0.35)`,
+              }}>
+                {project.name}
+              </h3>
+              <div style={{ width: 46, height: 4, borderRadius: 2, backgroundColor: `rgb(${rgbVar})` }} />
+              <p style={{
+                fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-muted)',
+                display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden',
+              }}>
+                {project.description}
+              </p>
+            </div>
 
-  return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#07111e', position: 'relative' }}>
+            {/* Footer: language + flip hint */}
+            <div style={{
+              position: 'absolute', left: 18, right: 18, bottom: 16,
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+              <span style={{
+                fontSize: 10.5, fontWeight: 700, padding: '3px 9px', borderRadius: 6,
+                color: '#0a0f18', backgroundColor: langColor,
+              }}>
+                {project.language}
+              </span>
+              <span
+                className="pcard-hint"
+                style={{
+                  fontFamily: 'ui-monospace, monospace', fontSize: 10, color: 'var(--text-muted)',
+                  opacity: 0.65, transition: 'opacity 0.2s',
+                }}
+              >
+                ↻ flip
+              </span>
+            </div>
+          </div>
 
-      {/* ── Shutdown overlay ── */}
-      <AnimatePresence>
-        {shutting && (
-          <motion.div
-            key="shutdown"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+          {/* ══ BACK — details & links ══ */}
+          <div
             style={{
-              position: 'absolute', inset: 0, zIndex: 200,
-              backgroundColor: '#000',
+              position: 'absolute', inset: 0,
+              backfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg)',
+              borderRadius: 18,
+              border: `2px solid rgba(${rgbVar}, 0.4)`,
+              boxShadow: `0 10px 34px rgba(0,0,0,0.5)`,
+              backgroundColor: 'var(--bg-card-solid)',
               display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center', gap: 14,
+              padding: '18px 18px 16px',
+              overflow: 'hidden',
             }}
           >
-            <motion.div
-              initial={{ scale: 0.7, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              style={{ fontSize: 26, color: '#a0b8d0' }}
-            >
-              ⏻
-            </motion.div>
-            <motion.p
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.18 }}
-              style={{ color: '#6a8aaa', fontSize: 13, fontFamily: 'ui-monospace, monospace', letterSpacing: '0.08em' }}
-            >
-              Shutting down...
-            </motion.p>
-            {/* Progress bar */}
-            <div style={{ width: 140, height: 2, backgroundColor: '#0e1e30', borderRadius: 2, overflow: 'hidden' }}>
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: '100%' }}
-                transition={{ duration: 0.7, ease: 'easeInOut', delay: 0.1 }}
-                style={{ height: '100%', backgroundColor: '#2a4a6a', borderRadius: 2 }}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <div style={{
+              position: 'absolute', top: 0, left: 0, right: 0, height: 3,
+              background: `linear-gradient(90deg, rgb(${rgbVar}), transparent)`,
+            }} />
 
-      {/* ── Title bar ── */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        backgroundColor: meta.bar, flexShrink: 0, height: 34,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 14, minWidth: 0 }}>
-          <span style={{ fontSize: 13, fontFamily: 'ui-monospace,monospace', fontWeight: 600, color: meta.label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {project.name}
-          </span>
-          <span style={{ fontSize: 11, color: `${meta.label}88`, fontFamily: 'ui-monospace,monospace', flexShrink: 0 }}>
-            [{project.language}]
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'stretch', height: '100%', flexShrink: 0 }}>
-          <div style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: `${meta.label}99`, userSelect: 'none' }}>─</div>
-          <button onClick={onMaximize}
-            style={{ width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: isMaximized ? 13 : 12, color: meta.label, border: 'none', backgroundColor: 'transparent', transition: 'background-color 0.12s', cursor: 'none' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(255,255,255,0.18)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-          >{isMaximized ? '⊡' : '□'}</button>
-          <button onClick={handleClose}
-            style={{ width: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, color: meta.label, fontWeight: 700, border: 'none', backgroundColor: 'transparent', transition: 'background-color 0.12s', cursor: 'none' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#e81123'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-          >✕</button>
-        </div>
-      </div>
-
-      {/* ── Content area ── */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px 22px' }}>
-        {project.isOrg && (
-          <div style={{ marginBottom: 12 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 100, backgroundColor: 'rgba(0,255,65,0.12)', color: '#00ff41', border: '1px solid rgba(0,255,65,0.28)' }}>
-              ORG · Vetri-Namathey
+            <h4 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-heading)', marginBottom: 3, lineHeight: 1.25 }}>
+              {project.name}
+            </h4>
+            <span style={{ fontSize: 10.5, color: `rgb(${rgbVar})`, fontFamily: 'ui-monospace, monospace', marginBottom: 10 }}>
+              {project.language}{project.isOrg ? ' · Vetri-Namathey' : ''}
             </span>
+
+            <div style={{ flex: 1, overflowY: 'auto', paddingRight: 2 }}>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {project.bullets.slice(0, 4).map((b, i) => (
+                  <li key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+                    <span style={{ color: `rgb(${rgbVar})`, fontSize: 11, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>▸</span>
+                    <span style={{ color: 'var(--text-body)', fontSize: 11.5, lineHeight: 1.5 }}>{b}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 10 }}>
+                {project.topics.slice(0, 4).map(t => (
+                  <span key={t} style={{
+                    fontSize: 9.5, padding: '2px 7px', borderRadius: 100,
+                    backgroundColor: `rgba(${rgbVar}, 0.1)`, color: `rgb(${rgbVar})`,
+                    border: `1px solid rgba(${rgbVar}, 0.25)`,
+                  }}>{t}</span>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexShrink: 0 }}>
+              <a
+                href={project.github_url} target="_blank" rel="noopener noreferrer"
+                style={{
+                  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  padding: '9px 10px', borderRadius: 8,
+                  backgroundColor: `rgb(${rgbVar})`, color: 'var(--bg-base)',
+                  fontSize: 12, fontWeight: 700, textDecoration: 'none',
+                }}
+              >
+                <FaGithub size={12} /> Code
+              </a>
+              {project.demo_url && (
+                <a
+                  href={project.demo_url} target="_blank" rel="noopener noreferrer"
+                  style={{
+                    flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    padding: '9px 10px', borderRadius: 8,
+                    border: `1px solid rgba(${rgbVar}, 0.5)`, color: `rgb(${rgbVar})`,
+                    fontSize: 12, fontWeight: 700, textDecoration: 'none', backgroundColor: 'transparent',
+                  }}
+                >
+                  <FaExternalLinkAlt size={10} /> Demo
+                </a>
+              )}
+            </div>
           </div>
-        )}
-        <h3 style={{ color: '#eaf4ff', fontSize: 22, fontWeight: 700, marginBottom: 10, lineHeight: 1.25 }}>
-          {project.name}
-        </h3>
-        <p style={{ color: '#9ab8d4', fontSize: 14, lineHeight: 1.78, marginBottom: 18 }}>
-          {project.description}
-        </p>
-        <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {project.bullets.map((b, i) => (
-            <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <span style={{ color: '#00ff41', fontSize: 14, fontWeight: 700, flexShrink: 0, marginTop: 1, fontFamily: 'ui-monospace, monospace' }}>▸</span>
-              <span style={{ color: '#c2d8ef', fontSize: 13.5, lineHeight: 1.68 }}>{b}</span>
-            </li>
-          ))}
-        </ul>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
-          {project.topics.map(t => (
-            <span key={t} style={{ fontSize: 11, padding: '3px 10px', borderRadius: 100, backgroundColor: 'rgba(0,255,65,0.08)', color: '#00ff41', border: '1px solid rgba(0,255,65,0.2)' }}>{t}</span>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <a href={project.github_url} target="_blank" rel="noopener noreferrer"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 7, backgroundColor: '#00ff41', color: '#000', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-            <FaGithub size={13} /> GitHub
-          </a>
-          {project.demo_url && (
-            <a href={project.demo_url} target="_blank" rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 18px', borderRadius: 7, border: '1px solid rgba(0,255,65,0.4)', color: '#00ff41', fontSize: 13, fontWeight: 700, textDecoration: 'none', backgroundColor: 'transparent' }}>
-              <FaExternalLinkAlt size={11} /> Demo
-            </a>
-          )}
-        </div>
+          </div>
+        </motion.div>
       </div>
-    </div>
-  );
-}
-
-// ── Laptop-shaped modal ───────────────────────────────────────────────────────
-function ProjectModal({ project, onClose }: { project: Project; onClose: () => void }) {
-  const [isMaximized, setIsMaximized] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <motion.div
-      key="modal-bg"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22 }}
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(22px)' }}
-      onClick={e => { if (e.target === e.currentTarget && !isMaximized) onClose(); }}
-    >
-      <motion.div
-        initial={{ scale: 0.7, opacity: 0, y: 32 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.85, opacity: 0, y: 16 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-        style={{
-          width: isMaximized ? 'min(960px, 97vw)' : 'min(700px, 94vw)',
-          transition: 'width 0.35s cubic-bezier(0.22,1,0.36,1)',
-          filter: 'drop-shadow(0 32px 80px rgba(0,0,0,0.8)) drop-shadow(0 0 50px rgba(0,255,65,0.07))',
-        }}
-      >
-        <div style={{ position: 'relative', width: '100%', aspectRatio: '320 / 218' }}>
-          <LaptopChrome />
-          <div style={SCREEN_POS}>
-            <ModalScreen
-              project={project}
-              onClose={onClose}
-              onMaximize={() => setIsMaximized(m => !m)}
-              isMaximized={isMaximized}
-            />
-          </div>
-        </div>
-      </motion.div>
     </motion.div>
   );
 }
 
-// ── Mini table — each laptop sits on its own desk ─────────────────────────────
-function LaptopTable({
-  project, onClick, delay, isInView, accentHex,
-}: {
-  project: Project; onClick: () => void; delay: number; isInView: boolean; accentHex: string;
-}) {
+// ── Marquee sign — chasing bulbs, flickering neon ─────────────────────────
+function MarqueeSign({ total }: { total: number }) {
+  const bulbs = Array.from({ length: 22 });
+  const bulbRow = (rev: boolean) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 6px' }}>
+      {bulbs.map((_, i) => (
+        <span key={i} className="mq-bulb" style={{ animationDelay: `${(rev ? bulbs.length - i : i) * 0.09}s` }} />
+      ))}
+    </div>
+  );
   return (
-    <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', width: 186 }}>
-      {/* The laptop */}
-      <LaptopCard project={project} onClick={onClick} delay={delay} isInView={isInView} />
-
-      {/* Table surface */}
-      <div style={{ width: 186, marginTop: 0, position: 'relative' }}>
+    <div style={{
+      display: 'inline-flex', flexDirection: 'column', gap: 10, maxWidth: '100%',
+      padding: '10px 14px 12px', borderRadius: 10, marginBottom: 28,
+      border: '1px solid rgba(var(--color-primary-rgb), 0.45)',
+      background: 'linear-gradient(180deg, rgba(var(--color-primary-rgb), 0.10), rgba(0,0,0,0.25))',
+      boxShadow: '0 0 34px rgba(var(--color-primary-rgb), 0.22), inset 0 0 20px rgba(0,0,0,0.5)',
+    }}>
+      {bulbRow(false)}
+      <div style={{ textAlign: 'center', padding: '4px 22px' }}>
         <div style={{
-          height: 14,
-          background: 'linear-gradient(180deg, #243858 0%, #182d44 35%, #0f2030 75%, #091828 100%)',
-          borderRadius: '3px 3px 0 0',
-          borderTop: `1px solid ${accentHex}38`,
-          boxShadow: `0 -3px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 2px 0 rgba(255,255,255,0.04)`,
-          position: 'relative', overflow: 'hidden',
+          fontWeight: 800, letterSpacing: '0.34em', fontSize: 'clamp(1.05rem, 3.6vw, 1.6rem)',
+          color: 'var(--color-primary)', paddingLeft: '0.34em',
+          textShadow: '0 0 14px rgba(var(--color-primary-rgb), 0.8), 0 0 42px rgba(var(--color-primary-rgb), 0.45)',
+          animation: 'mq-flicker 5s infinite',
         }}>
-          {/* Sheen highlight on front edge */}
-          <div style={{
-            position: 'absolute', top: 0, left: '4%', right: '4%', height: 1,
-            background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2), rgba(255,255,255,0.22), rgba(255,255,255,0.2), transparent)',
-          }} />
-          {/* LED accent strip */}
-          <div style={{
-            position: 'absolute', bottom: 1, left: '14%', right: '14%', height: 2,
-            background: `linear-gradient(90deg, transparent, ${accentHex}55, ${accentHex}70, ${accentHex}55, transparent)`,
-            filter: 'blur(0.8px)',
-          }} />
+          NOW SHOWING
         </div>
-
-        {/* Legs */}
-        <div style={{ height: 32, display: 'flex', justifyContent: 'space-between', paddingInline: 24, position: 'relative' }}>
-          {[0, 1].map(side => (
-            <div key={side} style={{
-              width: 10, height: 32,
-              background: `linear-gradient(180deg, #1c3050 0%, #0e2036 55%, #081624 100%)`,
-              borderRadius: '0 0 4px 4px',
-              boxShadow: side === 0 ? '2px 2px 8px rgba(0,0,0,0.55)' : '-2px 2px 8px rgba(0,0,0,0.55)',
-            }} />
-          ))}
+        <div style={{ marginTop: 4, fontFamily: 'ui-monospace, monospace', fontSize: '0.64rem', letterSpacing: '0.2em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+          ★ {total} features · 2 screens ★
         </div>
-
-        {/* Drop shadow under legs */}
-        <div style={{
-          height: 10,
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(0,0,0,0.45) 0%, transparent 75%)',
-        }} />
       </div>
+      {bulbRow(true)}
     </div>
   );
 }
 
-// ── Desk group — background panel + scrollable row of individual tables ───────
-function DeskSection({
-  title, Icon, accentHex, projects, isInView, onSelect, baseDelay,
+// ── Category row — a "screen": curtains, projector beam, film-strip edges ──
+function CategoryRow({
+  shelf, projects, isInView, baseDelay, screenNo,
 }: {
-  title: string; Icon: React.ElementType; accentHex: string; projects: Project[];
-  isInView: boolean; onSelect: (p: Project) => void; baseDelay: number;
+  shelf: 'ai' | 'other'; projects: Project[]; isInView: boolean; baseDelay: number; screenNo: number;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const topStripRef = useRef<HTMLDivElement>(null);
+  const botStripRef = useRef<HTMLDivElement>(null);
+  const meta = SHELF_META[shelf];
+  const [reel, setReel] = useState<{ on: boolean; spot: number }>({ on: false, spot: -1 });
 
-  // Mouse-wheel → horizontal scroll
+  // Curtains part the first time the screen is mostly in frame
+  const curtainOpen = useInView(stageRef, { once: true, amount: 0.45 });
+  const curtainOpenRef = useRef(false);
+  const playedRef = useRef(false);
+  const lastInputRef = useRef(0);
+
   useEffect(() => {
+    curtainOpenRef.current = curtainOpen;
+    if (!curtainOpen) return;
+    const t = window.setTimeout(() => cinema.whoosh(), 250);
+    return () => clearTimeout(t);
+  }, [curtainOpen]);
+
+  // Film perforations travel with the row, whether panned by the reel or by hand
+  const syncStrips = () => {
     const el = rowRef.current;
     if (!el) return;
-    const handler = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY * 0.8;
-      }
+    const pos = `${-el.scrollLeft}px 3px, 0 0`;
+    if (topStripRef.current) topStripRef.current.style.backgroundPosition = pos;
+    if (botStripRef.current) botStripRef.current.style.backgroundPosition = pos;
+  };
+
+  // Showreel / trailer. Triggered by the credits roll (which holds the page) or
+  // automatically when the screen has been in frame for a moment. We dolly along
+  // the whole row and spotlight each card in turn so nothing hides off-screen.
+  // Any viewer input cancels it.
+  useEffect(() => {
+    const el = rowRef.current;
+    const stage = stageRef.current;
+    if (!el || !stage) return;
+    let abort: (() => void) | null = null;
+    const waiters: Array<() => void> = [];
+    const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+    const onReel = (ev: Event) => {
+      const done = (ev as CustomEvent<{ done?: () => void }>).detail?.done;
+      if (done) waiters.push(done);
+      if (abort) return; // already running — waiter is released when it ends
+      playedRef.current = true;
+      let cancelled = false;
+      let raf = 0;
+      let timer = 0;
+      let lastIdx = -1;
+
+      const onInput = (e: Event) => {
+        if (e.target instanceof Element && e.target.closest('[data-theatre-hud]')) return;
+        end();
+      };
+      const end = () => {
+        if (cancelled) return;
+        cancelled = true;
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        el.removeEventListener('theatre-reel-cancel', end);
+        INPUTS.forEach(t => window.removeEventListener(t, onInput));
+        abort = null;
+        setReel({ on: false, spot: -1 });
+        waiters.splice(0).forEach(fn => fn());
+      };
+      abort = end;
+      el.addEventListener('theatre-reel-cancel', end);
+      INPUTS.forEach(t => window.addEventListener(t, onInput, { passive: true }));
+
+      const wait = (ms: number) => new Promise<void>(res => { timer = window.setTimeout(res, ms); });
+      const tween = (from: number, to: number, ms: number) => new Promise<void>(res => {
+        const t0 = performance.now();
+        const step = (now: number) => {
+          if (cancelled) return;
+          const p = Math.min(1, (now - t0) / ms);
+          const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // easeInOutCubic
+          el.scrollLeft = from + (to - from) * e;
+          const max = el.scrollWidth - el.clientWidth;
+          const idx = max > 0 ? Math.round((el.scrollLeft / max) * (el.children.length - 1)) : 0;
+          if (idx !== lastIdx) { lastIdx = idx; cinema.tick(idx % 8); }
+          setReel(r => (r.on && r.spot === idx ? r : { on: true, spot: idx }));
+          if (p < 1) raf = requestAnimationFrame(step); else res();
+        };
+        raf = requestAnimationFrame(step);
+      });
+
+      (async () => {
+        const max = el.scrollWidth - el.clientWidth;
+        if (max <= 4) { await wait(500); }
+        else {
+          setReel({ on: true, spot: el.scrollLeft > 8 ? el.children.length - 1 : 0 });
+          if (el.scrollLeft > 8) await tween(el.scrollLeft, 0, 800); // rewind if it was already panned
+          await wait(900);
+          await tween(0, max, Math.max(3800, (max / 135) * 1000));
+          await wait(1200);
+        }
+        end();
+      })();
     };
-    el.addEventListener('wheel', handler, { passive: false });
-    return () => el.removeEventListener('wheel', handler);
+    el.addEventListener('theatre-reel', onReel);
+
+    // Auto-trailer: when this screen has sat in frame a moment and the page is still
+    let visible = false;
+    let visTimer = 0;
+    const autoCheck = () => {
+      window.clearTimeout(visTimer);
+      if (!visible || playedRef.current || abort) return;
+      const blocked =
+        !curtainOpenRef.current ||
+        document.documentElement.dataset.rolling === '1' || // credits roll triggers it itself
+        document.documentElement.dataset.cinema === '1' ||  // full-screen theatre is open
+        Date.now() - lastInputRef.current < 800 ||
+        !!el.querySelector('[aria-pressed="true"]') ||     // a card is flipped open — leave it be
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (blocked) { visTimer = window.setTimeout(autoCheck, 700); return; }
+      el.dispatchEvent(new CustomEvent('theatre-reel', { detail: {} }));
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.5;
+      window.clearTimeout(visTimer);
+      if (visible) visTimer = window.setTimeout(autoCheck, 1900); // after the curtains have parted
+    }, { threshold: [0, 0.5] });
+    io.observe(stage);
+
+    const noteInput = () => { lastInputRef.current = Date.now(); };
+    const NOTE = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll'] as const;
+    NOTE.forEach(t => window.addEventListener(t, noteInput, { passive: true }));
+
+    return () => {
+      el.removeEventListener('theatre-reel', onReel);
+      NOTE.forEach(t => window.removeEventListener(t, noteInput));
+      window.clearTimeout(visTimer);
+      io.disconnect();
+      abort?.();
+    };
   }, []);
 
+  const handleWheel = (e: React.WheelEvent) => {
+    const el = rowRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY * 0.8;
+    }
+  };
+
+  const rgb = meta.rgbVar;
+  const stripStyle = (edge: 'top' | 'bottom'): React.CSSProperties => ({
+    position: 'absolute', left: 0, right: 0, height: 12, zIndex: 3, pointerEvents: 'none',
+    [edge]: 0,
+    backgroundImage: `linear-gradient(90deg, rgba(${rgb}, 0.7) 0 14px, transparent 14px), linear-gradient(rgba(2,6,12,0.88), rgba(2,6,12,0.88))`,
+    backgroundSize: '30px 6px, 100% 100%',
+    backgroundRepeat: 'repeat-x, no-repeat',
+    backgroundPosition: '0px 3px, 0 0',
+  });
+
   return (
-    <div className="mb-20">
-      {/* Section label */}
+    <div className="mb-16">
       <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
         transition={{ duration: 0.5, delay: baseDelay }}
-        style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}
+        style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}
       >
+        <span style={{
+          fontFamily: 'ui-monospace, monospace', fontSize: '0.66rem', fontWeight: 700,
+          letterSpacing: '0.22em', color: `rgb(${rgb})`, opacity: 0.85,
+        }}>
+          SCREEN {String(screenNo).padStart(2, '0')}
+        </span>
         <span style={{
           display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 14px', borderRadius: 100,
           fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' as const,
-          backgroundColor: `${accentHex}18`, border: `1px solid ${accentHex}45`, color: accentHex,
+          backgroundColor: `rgba(${rgb}, 0.14)`, border: `1px solid rgba(${rgb}, 0.4)`, color: `rgb(${rgb})`,
           fontFamily: 'ui-monospace, monospace',
         }}>
-          <Icon style={{ fontSize: '0.72rem' }} />
-          {title}
+          <meta.icon style={{ fontSize: '0.72rem' }} />
+          {meta.label}
         </span>
-        <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${accentHex}38, transparent)` }} />
+        <div style={{ flex: 1, minWidth: 40, height: 1, background: `linear-gradient(90deg, rgba(${rgb}, 0.35), transparent)` }} />
         <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontFamily: 'ui-monospace, monospace' }}>
-          {projects.length} projects · scroll ↔
+          {reel.on ? (
+            <span style={{ color: `rgb(${rgb})` }}>
+              ▶ now showing {String(Math.max(reel.spot, 0) + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
+            </span>
+          ) : (
+            <>{projects.length} features · scroll ↔</>
+          )}
         </span>
       </motion.div>
 
-      {/* Scrollable row of individual tables */}
-      <motion.div
-        ref={rowRef}
-        initial={{ opacity: 0, y: 44 }}
-        animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 44 }}
-        transition={{ duration: 0.65, delay: baseDelay + 0.12 }}
-        style={{
-          display: 'flex', gap: 28, alignItems: 'flex-end',
-          overflowX: 'auto',
-          padding: '8px 4px 24px',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none' as React.CSSProperties['msOverflowStyle'],
-        }}
-      >
-        {projects.map((p, i) => (
-          <LaptopTable
-            key={p.id}
-            project={p}
-            onClick={() => onSelect(p)}
-            delay={baseDelay + 0.1 + i * 0.06}
-            isInView={isInView}
-            accentHex={accentHex}
+      <div ref={stageRef} style={{ position: 'relative', overflow: 'hidden', borderRadius: 14 }}>
+        {/* Projector beam */}
+        <motion.div
+          aria-hidden
+          animate={{ opacity: [0.55, 0.9, 0.6, 0.95, 0.65] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
+            clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)',
+            background: `linear-gradient(180deg, rgba(${rgb}, 0.22), transparent 85%)`,
+          }}
+        />
+
+        <div ref={topStripRef} aria-hidden style={stripStyle('top')} />
+
+        <div
+          ref={rowRef}
+          data-reel
+          onWheel={handleWheel}
+          onScroll={syncStrips}
+          style={{
+            position: 'relative', zIndex: 1,
+            display: 'flex', gap: 22,
+            overflowX: 'auto',
+            padding: '30px 18px 36px',
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none' as React.CSSProperties['msOverflowStyle'],
+          }}
+        >
+          {projects.map((p, i) => (
+            <ProjectCard
+              key={p.id}
+              project={p}
+              delay={baseDelay + 0.08 + i * 0.06}
+              isInView={isInView}
+              rgbVar={rgb}
+              issueNo={i + 1}
+              reel={reel.on}
+              spot={reel.on && reel.spot === i}
+            />
+          ))}
+        </div>
+
+        <div ref={botStripRef} aria-hidden style={stripStyle('bottom')} />
+
+        {/* Velvet curtains — part to reveal the screen */}
+        {(['l', 'r'] as const).map(side => (
+          <motion.div
+            key={side}
+            aria-hidden
+            initial={false}
+            animate={{ x: curtainOpen ? (side === 'l' ? '-101%' : '101%') : '0%' }}
+            transition={{ duration: 1.5, delay: 0.3, ease: [0.77, 0, 0.175, 1] }}
+            style={{
+              position: 'absolute', top: 0, bottom: 0, [side === 'l' ? 'left' : 'right']: 0,
+              width: '50.5%', zIndex: 8, pointerEvents: 'none',
+              backgroundColor: 'var(--bg-base)',
+              backgroundImage: `repeating-linear-gradient(90deg, rgba(0,0,0,0.62) 0 12px, rgba(${rgb}, 0.14) 12px 26px, rgba(0,0,0,0.62) 26px 38px)`,
+              boxShadow: side === 'l' ? `inset -16px 0 32px rgba(${rgb}, 0.4)` : `inset 16px 0 32px rgba(${rgb}, 0.4)`,
+            }}
           />
         ))}
-      </motion.div>
+        <motion.div
+          aria-hidden
+          animate={{ opacity: curtainOpen ? 0 : 1, scale: curtainOpen ? 1.2 : 1 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 9, pointerEvents: 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+            fontFamily: 'ui-monospace, monospace', fontSize: '0.8rem', fontWeight: 700,
+            letterSpacing: '0.4em', color: `rgb(${rgb})`, textShadow: `0 0 18px rgba(${rgb}, 0.7)`,
+          }}
+        >
+          ▶ SCREEN {String(screenNo).padStart(2, '0')}
+        </motion.div>
+      </div>
     </div>
   );
 }
 
-// ── Main section ──────────────────────────────────────────────────────────────
+// ── Main section ─────────────────────────────────────────────────────────
 export default function Projects() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: false, amount: 0.04 });
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-
-  useEffect(() => {
-    document.body.style.overflow = selectedProject ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [selectedProject]);
 
   const aiProjects    = allProjects.filter(p => p.shelf === 'ai');
   const otherProjects = allProjects.filter(p => p.shelf === 'other');
+  const playlist      = [...aiProjects, ...otherProjects];
+  const [theatreOpen, setTheatreOpen] = useState(false);
 
   return (
     <section id="projects" ref={ref} className="relative" style={{ backgroundColor: 'var(--bg-base)' }}>
+      <style>{`
+        .pcard-face:hover .pcard-shine,
+        .pcard-face.is-spot .pcard-shine { animation: pcard-sweep 1s ease; }
+        .pcard-face:hover .pcard-hint { opacity: 1; }
+        .pt-launch {
+          display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; cursor: pointer;
+          padding: 10px 22px 10px 12px; border-radius: 999px; text-align: left;
+          font-family: ui-monospace, monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+          color: var(--color-primary); background: rgba(var(--color-primary-rgb), 0.08);
+          border: 1px solid rgba(var(--color-primary-rgb), 0.55);
+          animation: pt-glow 2.6s ease-in-out infinite; transition: background 0.25s, transform 0.25s;
+        }
+        .pt-launch:hover { background: rgba(var(--color-primary-rgb), 0.18); transform: translateY(-2px); }
+        .pt-launch-icon {
+          display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%;
+          background: var(--color-primary); color: var(--bg-base); font-size: 0.85rem; padding-left: 3px;
+        }
+        .pt-launch-sub { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.14em; color: var(--text-muted); }
+        @keyframes pt-glow {
+          0%, 100% { box-shadow: 0 0 10px rgba(var(--color-primary-rgb), 0.18); }
+          50% { box-shadow: 0 0 28px rgba(var(--color-primary-rgb), 0.5); }
+        }
+        .mq-bulb { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--color-primary-rgb), 0.22); animation: mq-chase 1.4s linear infinite; }
+        @keyframes mq-chase {
+          0%, 18% { background: var(--color-primary); box-shadow: 0 0 8px var(--color-primary), 0 0 18px rgba(var(--color-primary-rgb), 0.6); }
+          32%, 100% { background: rgba(var(--color-primary-rgb), 0.22); box-shadow: none; }
+        }
+        @keyframes mq-flicker {
+          0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+          20%, 24%, 55% { opacity: 0.55; }
+        }
+        @keyframes pcard-sweep {
+          from { transform: translateX(-60%); opacity: 0; }
+          20%  { opacity: 1; }
+          to   { transform: translateX(60%); opacity: 0; }
+        }
+      `}</style>
+
       <div className="absolute inset-0 pointer-events-none"
         style={{ backgroundImage: 'radial-gradient(circle, var(--grid-color) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
 
@@ -782,6 +869,7 @@ export default function Projects() {
             transition={{ duration: 0.6 }}
             className="mb-16"
           >
+            <MarqueeSign total={allProjects.length} />
             <p style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.72rem', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--color-primary)', marginBottom: 12 }}>
               // 03 — projects
             </p>
@@ -789,25 +877,29 @@ export default function Projects() {
               What I&apos;ve Built<span className="text-primary">.</span>
             </h2>
             <div className="h-px mt-5" style={{ background: 'linear-gradient(90deg, var(--color-primary), transparent)', maxWidth: 200 }} />
+            <button
+              type="button"
+              className="pt-launch"
+              onClick={() => { cinema.whoosh(); setTheatreOpen(true); }}
+              aria-haspopup="dialog"
+            >
+              <span className="pt-launch-icon">▶</span>
+              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                <span>View what I built as a theatre</span>
+                <span className="pt-launch-sub">{playlist.length} features · each plays like a movie · ~{screeningMinutes(playlist)} min</span>
+              </span>
+            </button>
             <p className="mt-4 text-sm" style={{ color: 'var(--text-muted)' }}>
-              Click any laptop to flip it open · scroll the row with mouse wheel or trackpad
+              The curtains part and the reel rolls through every feature — hover or click a card to flip it, or scroll a screen with your wheel
             </p>
           </motion.div>
 
-          <DeskSection title="AI & Machine Learning" Icon={FaRobot} accentHex="#00ff41"
-            projects={aiProjects} isInView={isInView} onSelect={setSelectedProject} baseDelay={0.1} />
-
-          <DeskSection title="Web, Tools & CS" Icon={FaCode} accentHex="#00e5ff"
-            projects={otherProjects} isInView={isInView} onSelect={setSelectedProject} baseDelay={0.2} />
+          <CategoryRow shelf="ai" projects={aiProjects} isInView={isInView} baseDelay={0.1} screenNo={1} />
+          <CategoryRow shelf="other" projects={otherProjects} isInView={isInView} baseDelay={0.2} screenNo={2} />
+          <ProjectsTheatre open={theatreOpen} onClose={() => setTheatreOpen(false)} projects={playlist} />
 
         </div>
       </div>
-
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-        )}
-      </AnimatePresence>
     </section>
   );
 }

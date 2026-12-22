@@ -191,5 +191,15 @@ body {
   background-clip: text;
 }
 
+/* ── Title sequence pending: paint cinema-black from the first frame ──
+   (set by the inline script in layout.tsx; IntroScreen removes it) */
+html[data-intro="1"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: #02050a;
+}
+
 /* ── No transition on first paint ── */
 .no-transition * { transition: none !important; }

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import CustomCursor from "@/components/CustomCursor";
+import IntroScreen from "@/components/IntroScreen";
+import CreditsRoll from "@/components/CreditsRoll";
+import { HeroNameProvider } from "@/components/HeroNameContext";
+import { TheatreProvider } from "@/components/TheatreContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -20,14 +24,22 @@ export default function RootLayout({
         {/* Inline script runs before paint — prevents flash of wrong theme */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t=localStorage.getItem('portfolio-theme')||'dark';document.documentElement.className=t;})();`,
+            // Also flags "the title sequence is about to play" so CSS can paint
+            // cinema-black from the very first frame (no flash of the page).
+            __html: `(function(){var t=localStorage.getItem('portfolio-theme')||'dark';document.documentElement.className=t;try{if(!sessionStorage.getItem('ksv-intro-seen')&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.setAttribute('data-intro','1');}catch(e){}})();`,
           }}
         />
       </head>
       <body className="antialiased cursor-none" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-body)' }}>
         <ThemeProvider>
-          <CustomCursor />
-          {children}
+          <TheatreProvider>
+            <HeroNameProvider>
+              <CustomCursor />
+              <IntroScreen />
+              {children}
+              <CreditsRoll />
+            </HeroNameProvider>
+          </TheatreProvider>
         </ThemeProvider>
       </body>
     </html>

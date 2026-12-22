@@ -1,8 +1,16 @@
 'use client';
 
-import { motion, useTransform, useMotionValue, useSpring } from 'framer-motion';
-import { useRef, useEffect, useState } from 'react';
+import { motion, animate, useTransform, useMotionValue, useSpring } from 'framer-motion';
+import { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { FaGithub, FaLinkedin, FaEnvelope } from 'react-icons/fa';
+import { useHeroNameRect } from './HeroNameContext';
+import { useTheatre } from './TheatreContext';
+
+const SCROLL_THRESHOLD = 1500; // virtual scroll needed to complete the reveal
+
+// useLayoutEffect warns during SSR; this falls back to useEffect there and
+// only matters client-side anyway, since it's purely for pre-paint measurement.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 // Letter component to avoid hooks inside loops
 function GlowLetter({ letter, index, totalLetters, progress }: any) {
@@ -34,8 +42,16 @@ function GlowLetter({ letter, index, totalLetters, progress }: any) {
 
 export default function Hero() {
   const sectionRef = useRef(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
   const [animationsComplete, setAnimationsComplete] = useState(false);
-  
+  const { setRect } = useHeroNameRect();
+  const { phase, setHeroReady } = useTheatre();
+
+  // Virtual scroll position (0..SCROLL_THRESHOLD). A ref so the auto-play below
+  // and the wheel handler share one source of truth.
+  const accRef = useRef(0);
+  const autoplayRef = useRef<ReturnType<typeof animate> | null>(null);
+
   const progressValue = useMotionValue(0);
   const smoothProgress = useSpring(progressValue, { stiffness: 50, damping: 20 });
 
@@ -52,18 +68,69 @@ export default function Hero() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
+  // Reports the name's real screen position so IntroScreen can place its own
+  // letters there directly — no separate measurement/re-measurement is needed
+  // since the heading no longer shifts position on entrance (opacity-only below).
+  // Runs as a layout effect (before paint) so the intro's very first frame
+  // already has the correct position, instead of flashing at a fallback first.
+  useIsomorphicLayoutEffect(() => {
+    const report = () => {
+      if (!nameRef.current) return;
+      const r = nameRef.current.getBoundingClientRect();
+      setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
+    };
+    report();
+    window.addEventListener('resize', report);
+    return () => window.removeEventListener('resize', report);
+  }, [setRect]);
+
+  // Showtime: once the title sequence lifts, the green glow wave runs through
+  // the name by itself and the rest of the hero fades in behind it — the same
+  // reveal the wheel used to drive, now on a timer. Scrolling takes over.
   useEffect(() => {
-    let accumulatedScroll = 0;
-    const scrollThreshold = 1500; // Total scroll needed to complete animations
+    if (phase !== 'done') return;
+    if (progressValue.get() >= 0.99) return; // already revealed by the viewer
+
+    const complete = () => {
+      autoplayRef.current = null;
+      accRef.current = SCROLL_THRESHOLD;
+      setAnimationsComplete(true);
+      setHeroReady(true);
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      progressValue.set(1);
+      complete();
+      return;
+    }
+
+    const t = setTimeout(() => {
+      autoplayRef.current = animate(progressValue, 1, {
+        duration: 3.4,
+        ease: [0.45, 0, 0.2, 1],
+        onComplete: complete,
+      });
+    }, 350);
+
+    return () => {
+      clearTimeout(t);
+      autoplayRef.current?.stop();
+      autoplayRef.current = null;
+    };
+  }, [phase, progressValue, setHeroReady]);
+
+  useEffect(() => {
+    const scrollThreshold = SCROLL_THRESHOLD; // Total scroll needed to complete animations
 
     const updateProgress = (scrollAmount: number) => {
-      accumulatedScroll = Math.max(0, Math.min(scrollAmount, scrollThreshold));
-      const progress = accumulatedScroll / scrollThreshold;
+      accRef.current = Math.max(0, Math.min(scrollAmount, scrollThreshold));
+      const progress = accRef.current / scrollThreshold;
       progressValue.set(progress);
 
       // Mark complete when reached end
       if (progress >= 0.99) {
         setAnimationsComplete(true);
+        setHeroReady(true);
       }
       
       // Reset completion if scrolling back
@@ -75,11 +142,16 @@ export default function Hero() {
     // Handle wheel events (for precise control)
     const handleWheel = (e: WheelEvent) => {
       const shouldInterceptScroll = !animationsComplete || (animationsComplete && e.deltaY < 0 && window.scrollY === 0);
-      
+
       if (shouldInterceptScroll) {
         e.preventDefault();
-        accumulatedScroll += e.deltaY;
-        updateProgress(accumulatedScroll);
+        // The viewer grabbed the wheel mid auto-play — pick up from where it got to
+        if (autoplayRef.current) {
+          autoplayRef.current.stop();
+          autoplayRef.current = null;
+          accRef.current = progressValue.get() * scrollThreshold;
+        }
+        updateProgress(accRef.current + e.deltaY);
       }
     };
 
@@ -274,20 +346,32 @@ export default function Hero() {
                 </span>
               </motion.div>
 
-              {/* Name with scroll-controlled letter-by-letter glow */}
+              {/* Name with scroll-controlled letter-by-letter glow.
+                  Opacity-only entrance (no y-shift) — the intro positions its
+                  own letters at this element's measured screen position, so
+                  keeping that position stable from the first paint means the
+                  handoff needs no re-measurement or correction. The ref sits
+                  on an inline-block inner span (not the h1 itself) so the
+                  measurement tightly wraps the visible text even when it's
+                  centered on mobile — the h1 is block-level and its box spans
+                  the full parent width regardless of text-align. */}
               <motion.h1
-                variants={itemVariants}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8, ease: 'easeOut', delay: 0.5 }}
                 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 whitespace-nowrap"
               >
-          {nameLetters.map((letter, index) => (
-            <GlowLetter
-              key={index}
-              letter={letter}
-              index={index}
-              totalLetters={nameLetters.length}
-              progress={nameGlowProgress}
-            />
-                ))}
+          <span ref={nameRef} style={{ display: 'inline-block' }}>
+            {nameLetters.map((letter, index) => (
+              <GlowLetter
+                key={index}
+                letter={letter}
+                index={index}
+                totalLetters={nameLetters.length}
+                progress={nameGlowProgress}
+              />
+            ))}
+          </span>
               </motion.h1>
 
               {/* Tagline - fades in with scroll after name glows */}
