@@ -7,6 +7,7 @@ import { FaGithub } from 'react-icons/fa';
 import { cinema, BAR_S, BEAT_S } from '@/lib/cinemaAudio';
 import { useTheatre } from './TheatreContext';
 import type { Project } from './Projects';
+import TheatreArt, { THEMES, DEFAULT_THEME, FORMAT_LABEL, type Theme } from './TheatreArt';
 
 // ── "View as a theatre": every project plays as its own short film ──────────
 // studio card → title slam + logline → one scene per bullet → end credits.
@@ -17,7 +18,7 @@ import type { Project } from './Projects';
 // 4 beats = 2.18 s) so every cut lands on a bar line of the music.
 const BAR_MS = BAR_S * 1000;
 const bars = (ms: number, min: number) => Math.max(min, Math.ceil(ms / BAR_MS)) * BAR_MS;
-const ENDCARD = 3 * BAR_MS;
+const ENDCARD = 5 * BAR_MS; // long enough for the credits to roll
 // The old card fades out for EXIT_S before the next one mounts, so the film clock runs
 // that far ahead of the music: the new card then appears right on the bar line.
 const EXIT_S = 0.14;
@@ -26,18 +27,13 @@ const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const sceneMs = (text: string) => clamp(3200 + words(text) * 260, 5000, 9500);
 const titleMs = (desc: string) => clamp(2800 + words(desc) * 260, 5400, 9000);
-const BAR_H = 'clamp(58px, 10vh, 96px)';
+// Each film has its own screen shape: IMAX (tall, thin bars) or CinemaScope (wide, thick bars)
+const BAR_FOR = { IMAX: 'clamp(54px, 7.5vh, 74px)', SCOPE: 'clamp(70px, 14vh, 128px)' } as const;
+const ACRONYMS = new Set(['ai', 'nlp', 'rag', 'llm', 'cnn', 'pgm', 'sql', 'iot', 'dbms']);
+const niceTopic = (t: string) =>
+  t.split('-').map(w => (ACRONYMS.has(w) ? w.toUpperCase() : w === 'pytorch' ? 'PyTorch' : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+const themeOf = (p: Project): Theme => THEMES[p.id] ?? DEFAULT_THEME;
 
-const LANG_COLOR: Record<string, string> = {
-  'Python': '#4b9bd8',
-  'TypeScript': '#3b8eea',
-  'JavaScript': '#f0c419',
-  'Jupyter Notebook': '#f37726',
-};
-const SHELF_LABEL: Record<Project['shelf'], string> = {
-  ai: 'AI & Machine Learning',
-  other: 'Web, Tools & CS',
-};
 
 type PhaseKind = 'studio' | 'title' | 'scene' | 'end';
 interface Phase { kind: PhaseKind; start: number; dur: number; n: number }
@@ -76,6 +72,7 @@ const CSS = `
   @keyframes tb-zoom { from { transform: scale(1); } to { transform: scale(1.14); } }
   @keyframes tb-sweep { 0% { transform: translateX(-60%) skewX(-18deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateX(160%) skewX(-18deg); opacity: 0; } }
   @keyframes tb-next { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes tb-roll { from { transform: translateY(var(--ch)); } to { transform: translateY(-100%); } }
   @keyframes tb-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   .tb-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -92,7 +89,7 @@ const CSS = `
 `;
 
 // ── Per-phase scenes ───────────────────────────────────────────────────────
-function Studio({ p, idx, total, accent }: { p: Project; idx: number; total: number; accent: string }) {
+function Studio({ p, idx, total, accent, theme }: { p: Project; idx: number; total: number; accent: string; theme: Theme }) {
   return (
     <motion.div
       className="absolute inset-0 flex flex-col items-center justify-center text-center px-6"
@@ -119,13 +116,13 @@ function Studio({ p, idx, total, accent }: { p: Project; idx: number; total: num
         initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, duration: 0.6 }}
         style={{ fontFamily: mono, fontSize: '0.7rem', letterSpacing: '0.26em', color: accent, textTransform: 'uppercase' }}
       >
-        {p.isOrg ? 'a Vetri-Namathey production' : 'an original feature'}
+        {theme.genre}
       </motion.p>
       <motion.p
         initial={{ opacity: 0 }} animate={{ opacity: 0.75 }} transition={{ delay: 1.15, duration: 0.6 }}
         style={{ fontFamily: mono, fontSize: '0.64rem', letterSpacing: '0.2em', color: '#9fb5a8', marginTop: 10, textTransform: 'uppercase' }}
       >
-        Feature {two(idx + 1)} of {two(total)} · {SHELF_LABEL[p.shelf]}
+        Feature {two(idx + 1)} of {two(total)} · {FORMAT_LABEL[theme.format]}
       </motion.p>
     </motion.div>
   );
@@ -250,57 +247,96 @@ function SceneCard({ p, n, accent, dur }: { p: Project; n: number; accent: strin
   );
 }
 
-function EndCard({ p, idx, total, accent, next, playing }: {
-  p: Project; idx: number; total: number; accent: string; next: Project | null; playing: boolean;
+function EndCard({ p, idx, total, accent, theme, next, playing, dur }: {
+  p: Project; idx: number; total: number; accent: string; theme: Theme; next: Project | null; playing: boolean; dur: number;
 }) {
-  const row = (k: string, v: string, d: number) => (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d, duration: 0.5 }}
-      style={{ display: 'flex', gap: 18, justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap' }}
-    >
-      <span style={{ fontFamily: mono, fontSize: '0.64rem', letterSpacing: '0.24em', color: '#6f857a', textTransform: 'uppercase', minWidth: 120, textAlign: 'right' }}>{k}</span>
-      <span style={{ fontSize: 'clamp(0.9rem, 1.6vw, 1.1rem)', color: '#e8f3ec', textAlign: 'left', minWidth: 160 }}>{v}</span>
-    </motion.div>
+  // The credits roll bottom-to-top like a real end crawl; the "Watch the code" button and
+  // the "Up next" countdown stay put underneath.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const measure = () => setH(el.clientHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const role = (k: string, v: string | string[]) => (
+    <div style={{ marginBottom: 'clamp(16px, 3vh, 28px)' }}>
+      <p style={{ fontFamily: mono, fontSize: '0.62rem', letterSpacing: '0.34em', color: accent, textTransform: 'uppercase', marginBottom: 6, paddingLeft: '0.34em' }}>{k}</p>
+      {(Array.isArray(v) ? v : [v]).map(line => (
+        <p key={line} style={{ fontSize: 'clamp(0.95rem, 1.7vw, 1.2rem)', color: '#e8f3ec', lineHeight: 1.5, letterSpacing: '0.04em' }}>{line}</p>
+      ))}
+    </div>
   );
+
+  const rollMs = Math.max(2000, dur - 700);
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col items-center justify-center text-center px-6"
+      className="absolute inset-0 flex flex-col items-center px-6"
       exit={{ opacity: 0 }} transition={{ duration: EXIT_S }}
     >
-      <motion.p
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
-        style={{ fontFamily: mono, fontSize: '0.7rem', letterSpacing: '0.5em', color: accent, marginBottom: 22, paddingLeft: '0.5em' }}
-      >
-        — END CREDITS —
-      </motion.p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {row('Directed by', 'K S Venkatram', 0.2)}
-        {row('Filmed in', p.language, 0.4)}
-        {p.isOrg && row('Production', 'Vetri-Namathey', 0.6)}
-        {row('Cast', p.topics.slice(0, 4).join(' · '), p.isOrg ? 0.8 : 0.6)}
-      </div>
-      <motion.a
-        href={p.github_url} target="_blank" rel="noopener noreferrer"
-        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.1, duration: 0.5 }}
+      <div
+        ref={boxRef}
         style={{
-          marginTop: 28, display: 'inline-flex', alignItems: 'center', gap: 10, padding: '11px 22px', borderRadius: 999,
-          fontFamily: mono, fontSize: '0.74rem', letterSpacing: '0.16em', textTransform: 'uppercase', textDecoration: 'none',
-          color: '#04100a', background: accent, boxShadow: `0 0 30px ${hexA(accent, 0.45)}`, fontWeight: 700,
+          position: 'relative', flex: 1, width: '100%', minHeight: 0, overflow: 'hidden',
+          WebkitMaskImage: 'linear-gradient(transparent, #000 14%, #000 86%, transparent)',
+          maskImage: 'linear-gradient(transparent, #000 14%, #000 86%, transparent)',
         }}
       >
-        <FaGithub size={14} /> Watch the code
-      </motion.a>
-      <div style={{ marginTop: 34, width: 'min(340px, 70vw)' }}>
-        <p style={{ fontFamily: mono, fontSize: '0.62rem', letterSpacing: '0.22em', color: '#6f857a', textTransform: 'uppercase', marginBottom: 8 }}>
-          {next
-            ? <>Up next · <span style={{ color: '#cfe3d6' }}>{next.name}</span> · {two(idx + 2)}/{two(total)}</>
-            : <>Final feature · {two(idx + 1)}/{two(total)}</>}
-        </p>
-        <div style={{ height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
-          <div style={{
-            height: '100%', background: accent, transformOrigin: 'left',
-            animation: `tb-next ${ENDCARD}ms linear forwards`, animationPlayState: playing ? 'running' : 'paused',
-          }} />
+        {h > 0 && (
+          <div
+            style={{
+              position: 'absolute', left: 0, right: 0, top: 0, textAlign: 'center',
+              ['--ch' as string]: `${h}px`,
+              animation: `tb-roll ${rollMs}ms linear forwards`, animationPlayState: playing ? 'running' : 'paused',
+            }}
+          >
+            <p style={{ fontFamily: mono, fontSize: '0.7rem', letterSpacing: '0.5em', color: accent, marginBottom: 18, paddingLeft: '0.5em' }}>— END CREDITS —</p>
+            <h3 style={{
+              fontWeight: 900, letterSpacing: '-0.01em', lineHeight: 1.05, color: '#fff', marginBottom: 6,
+              fontSize: 'clamp(1.8rem, 5.4vw, 3.8rem)', textShadow: `0 0 30px ${hexA(accent, 0.5)}`,
+            }}>{p.name}</h3>
+            <p style={{ fontFamily: mono, fontSize: '0.64rem', letterSpacing: '0.28em', color: '#9fb5a8', textTransform: 'uppercase', marginBottom: 'clamp(22px, 4vh, 38px)' }}>{theme.genre}</p>
+            {role('Directed by', 'K S Venkatram')}
+            {role('Written & engineered by', 'K S Venkatram')}
+            {role('Filmed in', p.language)}
+            {role('Starring', p.topics.map(niceTopic))}
+            {p.isOrg && role('A production of', 'Vetri-Namathey')}
+            {role(theme.format === 'IMAX' ? 'Presented in' : 'Shot in', theme.format === 'IMAX' ? 'IMAX · 1.43:1' : 'CinemaScope · 2.39:1')}
+            {cinema.hasTrack() && role('Music', 'LUZ — HDN')}
+            {role('Special thanks', ['The open-source community', 'Everyone who read the code'])}
+            <p style={{ fontFamily: mono, fontSize: '0.62rem', letterSpacing: '0.2em', color: '#6f857a', marginTop: 8 }}>© 2026 K S VENKATRAM · FEATURE {two(idx + 1)} OF {two(total)}</p>
+          </div>
+        )}
+      </div>
+
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 12, paddingBottom: 8 }}>
+        <a
+          href={p.github_url} target="_blank" rel="noopener noreferrer"
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 10, padding: '10px 22px', borderRadius: 999,
+            fontFamily: mono, fontSize: '0.72rem', letterSpacing: '0.16em', textTransform: 'uppercase', textDecoration: 'none',
+            color: '#04100a', background: accent, boxShadow: `0 0 30px ${hexA(accent, 0.45)}`, fontWeight: 700,
+          }}
+        >
+          <FaGithub size={14} /> Watch the code
+        </a>
+        <div style={{ marginTop: 14, width: 'min(340px, 70vw)' }}>
+          <p style={{ fontFamily: mono, fontSize: '0.6rem', letterSpacing: '0.22em', color: '#6f857a', textTransform: 'uppercase', marginBottom: 6, textAlign: 'center' }}>
+            {next
+              ? <>Up next · <span style={{ color: '#cfe3d6' }}>{next.name}</span> · {two(idx + 2)}/{two(total)}</>
+              : <>Final feature · {two(idx + 1)}/{two(total)}</>}
+          </p>
+          <div style={{ height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+            <div style={{
+              height: '100%', background: accent, transformOrigin: 'left',
+              animation: `tb-next ${dur}ms linear forwards`, animationPlayState: playing ? 'running' : 'paused',
+            }} />
+          </div>
         </div>
       </div>
     </motion.div>
@@ -460,7 +496,9 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
   }, [onClose, next, prev, finished, toggleSound]);
 
   const p = projects[idx];
-  const accent = LANG_COLOR[p.language] ?? '#00ff41';
+  const theme = themeOf(p);
+  const accent = theme.accent;
+  const barH = BAR_FOR[theme.format];
   const total = timelines[idx].total;
   const nextProject = idx < n - 1 ? projects[idx + 1] : null;
 
@@ -490,15 +528,7 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
             animationPlayState: playing ? 'running' : 'paused',
           }}
         />
-        <div
-          style={{
-            position: 'absolute', inset: 0, opacity: 0.5,
-            backgroundImage: `linear-gradient(${hexA(accent, 0.07)} 1px, transparent 1px), linear-gradient(90deg, ${hexA(accent, 0.07)} 1px, transparent 1px)`,
-            backgroundSize: '64px 64px',
-            maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)',
-          }}
-        />
+        <TheatreArt key={`art-${idx}`} kind={theme.art} accent={accent} />
         <div
           key={`sw-${idx}-${phase.kind}`}
           style={{
@@ -528,12 +558,12 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
       </div>
 
       {/* ── Stage ── */}
-      <div className="absolute inset-x-0" style={{ top: BAR_H, bottom: BAR_H }}>
+      <div className="absolute inset-x-0" style={{ top: barH, bottom: barH, transition: 'top 0.9s cubic-bezier(0.22,1,0.36,1), bottom 0.9s cubic-bezier(0.22,1,0.36,1)' }}>
         <AnimatePresence mode="wait">
-          {ready && !lead && !finished && phase.kind === 'studio' && <Studio key={`st-${idx}`} p={p} idx={idx} total={n} accent={accent} />}
+          {ready && !lead && !finished && phase.kind === 'studio' && <Studio key={`st-${idx}`} p={p} idx={idx} total={n} accent={accent} theme={theme} />}
           {ready && !lead && !finished && phase.kind === 'title' && <Title key={`ti-${idx}`} p={p} accent={accent} />}
           {ready && !lead && !finished && phase.kind === 'scene' && <SceneCard key={`sc-${idx}-${phase.n}`} p={p} n={phase.n} accent={accent} dur={phase.dur} />}
-          {ready && !lead && !finished && phase.kind === 'end' && <EndCard key={`en-${idx}`} p={p} idx={idx} total={n} accent={accent} next={nextProject} playing={playing} />}
+          {ready && !lead && !finished && phase.kind === 'end' && <EndCard key={`en-${idx}`} p={p} idx={idx} total={n} accent={accent} theme={theme} next={nextProject} playing={playing} dur={phase.dur} />}
         </AnimatePresence>
 
         {/* Opening splash */}
@@ -581,7 +611,7 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', maxWidth: '52rem', margin: '26px 0' }}>
                 {projects.map((q, i) => (
                   <button key={q.id} className="tb-btn" onClick={() => goTo(i)} style={{ textTransform: 'none', letterSpacing: '0.04em', fontSize: '0.74rem' }}>
-                    <span style={{ color: LANG_COLOR[q.language] ?? '#00ff41' }}>{two(i + 1)}</span> {q.name}
+                    <span style={{ color: themeOf(q).accent }}>{two(i + 1)}</span> {q.name}
                   </button>
                 ))}
               </div>
@@ -597,7 +627,7 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
       {/* ── Letterbox bars with the controls ── */}
       <motion.div
         className="absolute inset-x-0 top-0 flex items-center justify-between px-4 sm:px-8"
-        style={{ height: BAR_H, backgroundColor: '#000', zIndex: 20 }}
+        style={{ height: barH, backgroundColor: '#000', zIndex: 20, transition: 'height 0.9s cubic-bezier(0.22,1,0.36,1)' }}
         initial={{ y: '-100%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       >
         <span style={{ fontFamily: mono, fontSize: '0.66rem', letterSpacing: '0.22em', color: '#9fb5a8', textTransform: 'uppercase' }}>
@@ -611,7 +641,7 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
 
       <motion.div
         className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-4 sm:px-8"
-        style={{ height: BAR_H, backgroundColor: '#000', zIndex: 20 }}
+        style={{ height: barH, backgroundColor: '#000', zIndex: 20, transition: 'height 0.9s cubic-bezier(0.22,1,0.36,1)' }}
         initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
       >
         <button className="tb-btn" onClick={prev} aria-label="Previous feature">⏮</button>
@@ -630,7 +660,7 @@ function Reel({ projects, onClose, startIndex }: { projects: Project[]; onClose:
               <span>
                 <span
                   ref={el => { fillRefs.current[i] = el; }}
-                  style={{ display: 'block', height: '100%', transformOrigin: 'left', transform: 'scaleX(0)', background: LANG_COLOR[q.language] ?? '#00ff41' }}
+                  style={{ display: 'block', height: '100%', transformOrigin: 'left', transform: 'scaleX(0)', background: themeOf(q).accent }}
                 />
               </span>
             </button>

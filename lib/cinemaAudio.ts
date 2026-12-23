@@ -598,6 +598,11 @@ class CinemaAudio {
     return p;
   }
 
+  /** True when the song (not the synth fallback) is the score. */
+  hasTrack() {
+    return this.trackActive;
+  }
+
   /** True while we're still finding out whether the song file loads. */
   trackLoading() {
     return this.trackPending;
