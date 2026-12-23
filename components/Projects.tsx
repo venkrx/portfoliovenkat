@@ -1,10 +1,10 @@
 'use client';
 
 import { motion, useInView } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { cinema } from '@/lib/cinemaAudio';
-import ProjectsTheatre, { screeningMinutes } from './ProjectsTheatre';
-import { FaGithub, FaExternalLinkAlt, FaRobot, FaCode } from 'react-icons/fa';
+import ProjectsTheatre from './ProjectsTheatre';
+import ProjectScreens from './ProjectScreens';
 
 export interface Project {
   id: number;
@@ -55,85 +55,170 @@ const allProjects: Project[] = [
   {
     id: 5,
     name: 'Genetic Mutation AI',
-    description: 'AI-driven framework to prioritize genetic mutations by their potential disease phenotype impact — bridging bioinformatics and machine learning.',
+    description: 'AI-driven framework that prioritises genetic mutations by their potential impact on disease phenotypes — helping researchers pick out the variants worth studying first.',
     github_url: 'https://github.com/venkatramks/AI-Based-Approach-for-Prioritization-of-Genetic-Mutations',
     language: 'Jupyter Notebook',
     topics: ['bioinformatics', 'machine-learning', 'genetics', 'healthcare'],
     shelf: 'ai',
     bullets: [
-      'ML model trained on genomic variant datasets to predict pathogenicity scores',
-      'VCF parsing and annotation pipeline bridging bioinformatics tools with AI',
-      'Feature engineering from protein structure, conservation, and evolutionary data',
-      'Prioritization scoring surfaces the most clinically actionable variants first',
-      'Validated against ClinVar and OMIM reference databases for accuracy benchmarking',
+      'Machine-learning models that rank genetic mutations by likely disease-phenotype impact',
+      'Combines bioinformatics data with ML so researchers see the key variants first',
+      'Streamlines the search for clinically relevant genetic variants worth further study',
+      'Built and explored as Jupyter notebooks — a research workflow, not a black box',
+      'Bridges genomics and machine learning for downstream clinical research',
     ],
   },
   {
     id: 101,
-    name: 'Deep Learning',
-    description: 'Deep neural network implementations — CNNs, RNNs, Transformers, and end-to-end training pipelines for computer vision and NLP tasks.',
+    name: 'NeuroVision AI',
+    description: '3D brain-tumour segmentation on multi-modal MRI — a 3D U-Net with Monte Carlo Dropout uncertainty, served through a FastAPI backend and a React dashboard.',
     github_url: 'https://github.com/Vetri-Namathey/Deep-Learning',
     language: 'Jupyter Notebook',
-    topics: ['deep-learning', 'cnn', 'transformer', 'pytorch'],
+    topics: ['deep-learning', '3d-unet', 'medical-imaging', 'pytorch'],
     isOrg: true,
     shelf: 'ai',
     bullets: [
-      'CNN architectures from scratch: ResNet, VGG, EfficientNet in pure PyTorch',
-      'RNN/LSTM sequential models for time-series classification and NLP tasks',
-      'Transformer with multi-head self-attention implemented without external libraries',
-      'End-to-end training pipelines with augmentation, mixed precision, and checkpointing',
-      'Benchmarked on MNIST, CIFAR-10, IMDB, and custom domain-specific datasets',
+      '3D U-Net segmenting brain tumours from multi-modal MRI — T1, T1ce, T2 and FLAIR',
+      'Monte Carlo Dropout and test-time augmentation give a confidence map beside every mask',
+      'Skull stripping, bias correction and normalisation before the volume reaches the net',
+      'Reports Dice, IoU and tumour-volume statistics; best validation Dice ≈ 0.90',
+      'FastAPI + React (TypeScript) platform with 3D volume rendering and slice views',
     ],
   },
   {
     id: 102,
-    name: 'Bayesian AI · Perovskite',
-    description: 'Bayesian AI system predicting properties of perovskite materials for clean-energy applications — combining probabilistic modeling with materials science.',
+    name: 'DDMM · Perovskite Properties',
+    description: 'Data-driven material modelling — Bayesian Ridge regression with ensemble feature augmentation predicts perovskite band gap, formation energy and magnetisation, with uncertainty.',
     github_url: 'https://github.com/Vetri-Namathey/Bayesian-AI-System-for-Perovskite-Material-Prediction',
     language: 'Python',
-    topics: ['bayesian-ml', 'materials-science', 'ai', 'prediction'],
+    topics: ['bayesian-ml', 'materials-science', 'xgboost', 'prediction'],
     isOrg: true,
     shelf: 'ai',
     bullets: [
-      'Gaussian Process Regression with domain-informed priors for sparse materials data',
-      'Predicts band gap, formation energy, and thermodynamic stability simultaneously',
-      'Uncertainty quantification enables confident decisions even with limited samples',
-      'Accelerates discovery vs. traditional DFT by orders of magnitude in compute cost',
-      'Applied to clean energy: identifies optimal perovskite compositions for solar cells',
+      'Bayesian Ridge regression returns every prediction with an uncertainty estimate',
+      'Random Forest + XGBoost features layered in as ensemble augmentation',
+      'Magpie, MatScholar and MEGNet compositional and structural feature engineering',
+      'Predicts band gap, formation energy and magnetisation — typical R² of 0.85–0.95',
+      'LIME feature-importance analysis plus LLM-written expert commentary per compound',
     ],
   },
   {
     id: 103,
-    name: 'Big Data Time Series',
-    description: 'Large-scale time series analysis — trend detection, forecasting, and anomaly detection on high-volume streaming data using distributed computing.',
+    name: 'Favorita Sales Forecasting',
+    description: 'Grocery-sales forecasting on 1.5 M rows — Apache Spark for the big-data side, SARIMAX and ARCH(2) for the time-series side, across four stores of one region.',
     github_url: 'https://github.com/Vetri-Namathey/Big-Data-Analytics-Time-Series-Analysis',
     language: 'Jupyter Notebook',
-    topics: ['big-data', 'time-series', 'forecasting', 'anomaly-detection'],
+    topics: ['big-data', 'spark', 'time-series', 'forecasting'],
     isOrg: true,
     shelf: 'ai',
     bullets: [
-      'Spark-based distributed preprocessing pipeline handling GB-scale sensor streams',
-      'ARIMA, Prophet, and LSTM ensemble model for multi-horizon forecasting',
-      'Real-time anomaly detection with configurable sensitivity and alert thresholds',
-      'Reduces processing time by ~80% over pandas for equivalent workloads',
-      'Interactive dashboards for visualising detected trends, anomalies, and forecasts',
+      'Spark pipeline with window-function lag features, written out as Parquet (1.5 M+ rows)',
+      'SARIMAX(1,0,2)×(1,1,1,7) built with the Box–Jenkins method; ADF confirms stationarity',
+      'ARCH(2) volatility model with 92.71 % interval coverage — AIC beats GARCH(1,1)',
+      'K-Means demand segmentation (K = 2, silhouette 0.888) plus Spark MLlib GBT regressor',
+      'Store-to-store temporal heterogeneity study across four Pichincha stores',
     ],
   },
   {
     id: 104,
-    name: 'Probabilistic Reasoning',
-    description: 'Bayesian networks, probabilistic graphical models, and inference for reasoning under uncertainty in intelligent AI systems.',
+    name: 'Multi-Phase Perovskite BNN',
+    description: 'Probabilistic deep learning for perovskite solar materials — Bayesian neural networks with MC Dropout predict five properties across eight crystal phases.',
     github_url: 'https://github.com/Vetri-Namathey/Probabilistic-Reasoning',
     language: 'Python',
-    topics: ['bayesian-networks', 'pgm', 'inference', 'ai'],
+    topics: ['bayesian-neural-nets', 'mc-dropout', 'perovskites', 'llm'],
     isOrg: true,
     shelf: 'ai',
     bullets: [
-      'Bayesian Network construction with variable elimination and junction tree inference',
-      'MCMC sampling (Gibbs & Metropolis-Hastings) for posterior estimation',
-      'Factor graph representation enabling loopy belief propagation',
-      'Applied to medical diagnosis and fault-tree analysis use cases',
-      'Step-by-step visualisations of belief propagation across nodes in the network',
+      'Bayesian neural network with Monte Carlo Dropout for principled uncertainty at inference',
+      'Multi-task learning — five material properties predicted at once',
+      'Generates novel ABX₃ compounds across 8 crystal systems and compares phases side by side',
+      'Llama-3.3-70B expert analysis (Groq API) interprets each prediction and its confidence',
+      'Full stack: FastAPI backend with auto-docs plus a web front end',
+    ],
+  },
+  {
+    id: 108,
+    name: 'CT Image Quality AI',
+    description: 'No-reference quality scoring for low-dose CT scans — a RadImageNet-pretrained ResNet-50 with a regression head, trained and evaluated on the LDCT-IQAC data.',
+    github_url: 'https://github.com/Vetri-Namathey/Medical-Image-Processing',
+    language: 'Jupyter Notebook',
+    topics: ['medical-imaging', 'ct', 'resnet50', 'image-quality'],
+    isOrg: true,
+    shelf: 'ai',
+    bullets: [
+      'ResNet-50 pretrained on RadImageNet, its classifier swapped for a sigmoid quality regressor',
+      'Single-channel CT slices fed to a 224×224 backbone, replicated to three channels',
+      'Scored with PLCC, SROCC and KROCC — plus a 5-parameter logistic fit',
+      'Exploratory notebook on LDCT-IQAC and a script that converts RadImageNet weights',
+      'Packaged as a tested Python library — dataset, model, trainer and metrics suites',
+    ],
+  },
+  {
+    id: 109,
+    name: 'Siamese Paraphrase Nets',
+    description: 'Six Siamese-network architectures for paraphrase detection on Quora Question Pairs — from a Sentence-BERT baseline up to a cross-transformer.',
+    github_url: 'https://github.com/Vetri-Namathey/Natural-Language-Processing',
+    language: 'Jupyter Notebook',
+    topics: ['nlp', 'siamese-networks', 'bert', 'paraphrase-detection'],
+    isOrg: true,
+    shelf: 'ai',
+    bullets: [
+      'Six architectures, each a notebook, each building on the one before it',
+      'Sentence-BERT with a projection head and contrastive loss as the baseline',
+      'SBERT + CNN, and a custom-vocabulary BiGRU, as the mid-weight models',
+      'BiGRU with masked self-attention, and BERT + BiGRU + attention, push further',
+      'SBERT + cross-transformer tops the ladder; class imbalance handled by weighting positives',
+    ],
+  },
+  {
+    id: 111,
+    name: 'Spatial-Phase RL Scheduler',
+    description: 'A learned scheduler that places LLM-inference jobs on a 6×6 grid of mixed H100/A100 GPUs, trading throughput against heat — simulator included.',
+    github_url: 'https://github.com/Vetri-Namathey/Reinforcement-Learning',
+    language: 'Python',
+    topics: ['reinforcement-learning', 'scheduling', 'llm-inference', 'thermal'],
+    isOrg: true,
+    shelf: 'ai',
+    bullets: [
+      'Simulator models continuous batching, 2D heat diffusion and real thermal throttling',
+      'Prefill (compute-bound) and decode (memory-bound) phases give jobs different heat signatures',
+      'Reward = placement bonus − queue penalty − squared, threshold-normalised overheating',
+      'Honest finding: PPO from scratch fails here; the shipped agent uses return-filtered policy improvement',
+      'Beats Round-Robin, Least-Occupied and Thermal-Greedy; ties the Best-Fit heuristic on held-out traces',
+    ],
+  },
+  {
+    id: 112,
+    name: 'Dysarthria Acoustic Fusion',
+    description: 'Detecting dysarthria and grading its severity from speech — LoRA-tuned wav2vec 2.0 fused with clinically interpretable acoustic features.',
+    github_url: 'https://github.com/Vetri-Namathey/Speech-Processing',
+    language: 'Python',
+    topics: ['speech-processing', 'wav2vec2', 'lora', 'clinical-ai'],
+    isOrg: true,
+    shelf: 'ai',
+    bullets: [
+      'Dual pathway: LoRA-adapted wav2vec 2.0 (768-d) beside MFCC + Praat acoustic features',
+      '39-dim MFCC plus 31 clinical descriptors — jitter, shimmer, formant centralisation',
+      'Bidirectional cross-attention fuses the two pathways instead of plain concatenation',
+      'Attention weights and acoustic correlates make each decision explainable',
+      'Trained on the UA-Speech corpus through notebook data and training pipelines',
+    ],
+  },
+  {
+    id: 113,
+    name: 'TwinGuard',
+    description: 'Out-of-distribution detection for self-driving perception — instead of confidently mislabelling an unfamiliar object, the model flags it as unknown.',
+    github_url: 'https://github.com/Vetri-Namathey/Project-Phase-1',
+    language: 'Python',
+    topics: ['autonomous-vehicles', 'ood-detection', 'segformer', 'uncertainty'],
+    isOrg: true,
+    shelf: 'ai',
+    bullets: [
+      'Frozen Cityscapes SegFormer-B5 encoder with three independently-seeded OOD heads',
+      'Disagreement between heads is the uncertainty signal; MC-Dropout re-check planned',
+      'Trained with CutMix object pastes from a bank of 2,000 CARLA objects',
+      'Fishyscapes Lost&Found: AUROC 0.992 vs 0.830 for the off-the-shelf baseline',
+      'FPR@95 of 2.9 % while holding Cityscapes mIoU at 0.76',
     ],
   },
   {
@@ -170,327 +255,90 @@ const allProjects: Project[] = [
   },
   {
     id: 105,
-    name: 'Database Mgmt System',
-    description: 'Full-stack DBMS implementation — relational algebra, query optimization, indexing structures, and transaction management.',
+    name: 'IPL Auction System',
+    description: 'A full-stack cricket-auction platform — real-time bidding, team wallets, a leaderboard and an admin console, on a FastAPI + SQLAlchemy backend and a Vite + React front end.',
     github_url: 'https://github.com/Vetri-Namathey/Database-Management-System',
     language: 'TypeScript',
-    topics: ['dbms', 'sql', 'query-optimization', 'indexing'],
+    topics: ['dbms', 'fastapi', 'sqlalchemy', 'postgresql'],
     isOrg: true,
     shelf: 'other',
     bullets: [
-      'Relational schema designer with normalization wizard up to Boyce-Codd Normal Form',
-      'SQL subset parser with expression evaluation and multi-table join support',
-      'B-Tree indexing structure delivering O(log n) lookups on indexed columns',
-      'ACID transaction manager with write-ahead logging and rollback on failure',
-      'Cost-based query optimizer choosing between full-scan and index access paths',
+      'Real-time auction dashboard with live bidding for cricket players',
+      'Team management, wallets and a leaderboard on a PostgreSQL relational schema',
+      'User and admin registration with hashed passwords; admin dashboard for users and auctions',
+      'FastAPI REST API over SQLAlchemy ORM models, with migration scripts',
+      'Dockerised backend with a responsive Vite + React interface',
     ],
   },
   {
     id: 106,
-    name: 'Computer Security',
-    description: 'Cryptographic protocols, network security algorithms, and secure system implementations — encryption, hashing, and vulnerability analysis.',
+    name: 'KeyBridge',
+    description: 'End-to-end encrypted file transfer — Diffie–Hellman key exchange, AES-256-GCM and out-of-band verification that catches a man in the middle.',
     github_url: 'https://github.com/Vetri-Namathey/Computer-Security',
     language: 'Python',
-    topics: ['cryptography', 'network-security', 'encryption', 'hashing'],
+    topics: ['cryptography', 'aes-256-gcm', 'diffie-hellman', 'mitm-detection'],
     isOrg: true,
     shelf: 'other',
     bullets: [
-      'AES-256 and RSA encryption / decryption implemented from mathematical first principles',
-      'SHA-256 hashing with avalanche effect and collision resistance demonstrations',
-      'Network sniffing and packet analysis labs using Scapy and Wireshark',
-      'Buffer overflow and SQL injection sandboxed vulnerability exercises with analysis',
-      'PKI simulation: certificate issuance, chain validation, and CRL-based revocation',
+      'Diffie–Hellman key exchange derives the session key; files are sealed with AES-256-GCM',
+      'MITM detection through a Virtual Rendezvous Hash, checked out-of-band by email',
+      'Argon2id password hashing, JWT auth, OTP verification and rate limiting',
+      'Digital signing and enforced-crypto services guard every transfer',
+      'Flask + PostgreSQL backend, React front end and an admin security dashboard',
     ],
   },
   {
     id: 107,
-    name: 'Formal Lang & Automata',
-    description: 'Formal language theory — finite automata, pushdown automata, Turing machines, and grammar parsing algorithms.',
+    name: 'Speak-to-Sketch',
+    description: 'A multilingual drawing game that turns typed or spoken commands into sketches — a finite state machine and regular grammar decide what counts as a valid command.',
     github_url: 'https://github.com/Vetri-Namathey/Formal-Language-and-Automata',
     language: 'JavaScript',
-    topics: ['automata', 'formal-languages', 'turing-machine', 'theory'],
+    topics: ['finite-automata', 'formal-languages', 'fastapi', 'speech'],
     isOrg: true,
     shelf: 'other',
     bullets: [
-      'NFA/DFA construction and subset-construction minimisation with live visualisation',
-      "Thompson's algorithm for regex-to-NFA conversion with step-by-step trace",
-      'Pushdown automaton simulator for context-free grammar recognition and parsing',
-      'Turing machine emulator with configurable tape alphabet and transition functions',
-      'Pumping lemma proofs and closure property interactive demonstrations',
+      'A formal language of drawing commands, validated by a finite state machine',
+      'Regular-grammar parser with level-wise vocabulary that gates progression',
+      'Levenshtein edit distance powers fuzzy corrections and "did you mean" hints',
+      'Voice input in English, Tamil, Hindi and Malayalam via the Web Speech API',
+      'React canvas renderer, FastAPI backend, scores, streaks and achievement badges',
+    ],
+  },
+  {
+    id: 110,
+    name: 'Texas Grid Dispatch',
+    description: 'Operations research on the Texas power fleet — least-cost dispatch under emission caps, spatial transmission allocation and goal programming across 2,169 generators.',
+    github_url: 'https://github.com/Vetri-Namathey/Operations-Research',
+    language: 'Python',
+    topics: ['operations-research', 'linear-programming', 'power-systems', 'optimization'],
+    isOrg: true,
+    shelf: 'other',
+    bullets: [
+      'Least-cost economic dispatch LP over 2,169 units and 178,542 MW, with a renewable floor',
+      'Dual shadow prices expose the implicit carbon tax — $17.78/t at a 10 % cut, $286/t at 20 %',
+      'Transportation LP with Haversine distances yields locational marginal prices',
+      'Goal programming finds the compromise when policy targets exceed what is feasible',
+      'Interactive web app plus a batch pipeline over EIA-860/923 and EPA eGRID data',
+    ],
+  },
+  {
+    id: 114,
+    name: 'SpeechAssist',
+    description: 'AI interview-prep platform — questions generated from your résumé, live transcription and an 11-metric analysis of how you actually sound.',
+    github_url: 'https://github.com/Vetri-Namathey/Software-Engineering',
+    language: 'Python',
+    topics: ['flask', 'react', 'whisper', 'speech-analysis'],
+    isOrg: true,
+    shelf: 'other',
+    bullets: [
+      'Five personalised interview questions generated from an uploaded résumé',
+      'Live speech-to-text with Whisper, served through the Groq API',
+      '11 delivery metrics covering pitch, pace, clarity and confidence',
+      'AI coaching, video demonstrations of strong answers and progress tracking over time',
+      'Flask + PostgreSQL backend, React front end, reachable from any device over WiFi',
     ],
   },
 ];
-
-const LANG_META: Record<string, string> = {
-  'Python':           '#3776ab',
-  'TypeScript':       '#3178c6',
-  'JavaScript':       '#e8b400',
-  'Jupyter Notebook': '#e87535',
-};
-
-const SHELF_META: Record<'ai' | 'other', { label: string; icon: React.ElementType; rgbVar: string }> = {
-  ai:    { label: 'AI & Machine Learning', icon: FaRobot, rgbVar: 'var(--color-primary-rgb)' },
-  other: { label: 'Web, Tools & CS',       icon: FaCode,  rgbVar: 'var(--color-accent-rgb)' },
-};
-
-// ── Comic-cover flip card ──────────────────────────────────────────────────
-function ProjectCard({
-  project, delay, isInView, rgbVar, issueNo, reel, spot,
-}: {
-  project: Project; delay: number; isInView: boolean; rgbVar: string; issueNo: number;
-  reel: boolean; spot: boolean;
-}) {
-  const [hovering, setHovering] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const flipped = hovering || locked;
-  const langColor = LANG_META[project.language] ?? (rgbVar === 'var(--color-primary-rgb)' ? 'var(--color-primary)' : 'var(--color-accent)');
-
-  const toggleLock = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('a')) return;
-    setLocked(l => !l);
-  };
-
-  return (
-    <motion.div
-      className="flex-shrink-0"
-      initial={{ opacity: 0, y: 36 }}
-      animate={isInView
-        ? { opacity: reel && !spot ? 0.4 : 1, y: 0, scale: spot ? 1.05 : 1 }
-        : { opacity: 0, y: 36, scale: 1 }}
-      transition={{ duration: reel ? 0.5 : 0.55, delay: reel ? 0 : delay, ease: [0.22, 1, 0.36, 1] }}
-      style={{ width: 'min(78vw, 272px)' }}
-    >
-      <div
-        role="button"
-        tabIndex={0}
-        aria-pressed={locked}
-        onMouseEnter={() => setHovering(true)}
-        onMouseLeave={() => setHovering(false)}
-        onClick={toggleLock}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLocked(l => !l); } }}
-        style={{ perspective: 1400 }}
-      >
-        <motion.div
-          whileHover={{ scale: 1.025 }}
-          transition={{ duration: 0.25 }}
-          style={{ position: 'relative', width: '100%', height: 384 }}
-        >
-          {/* Flip rotation lives on a plain (non-motion) element — mixing a
-              manual style.transform with Framer's own whileHover-driven
-              transform on the same element causes Framer to silently
-              overwrite the rotateY when it recomputes transform from its
-              own tracked values. */}
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: '100%',
-              transformStyle: 'preserve-3d',
-              transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
-              transition: 'transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-          >
-          {/* ══ FRONT — poster cover ══ */}
-          <div
-            className={`pcard-face group${spot ? ' is-spot' : ''}`}
-            style={{
-              position: 'absolute', inset: 0,
-              backfaceVisibility: 'hidden',
-              borderRadius: 18,
-              overflow: 'hidden',
-              border: `2px solid rgba(${rgbVar}, ${spot ? 0.95 : 0.4})`,
-              boxShadow: spot
-                ? `0 14px 44px rgba(0,0,0,0.55), 0 0 46px rgba(${rgbVar}, 0.5), 0 0 0 1px rgba(${rgbVar}, 0.3)`
-                : `0 10px 34px rgba(0,0,0,0.5), 0 0 0 1px rgba(${rgbVar}, 0.06)`,
-              transition: 'box-shadow 0.45s ease, border-color 0.45s ease',
-              backgroundColor: 'var(--bg-card-solid)',
-            }}
-          >
-            {/* Dramatic accent glow */}
-            <div style={{
-              position: 'absolute', inset: 0,
-              background: `radial-gradient(ellipse at 30% 18%, rgba(${rgbVar}, 0.35) 0%, transparent 55%),
-                           linear-gradient(165deg, rgba(${rgbVar}, 0.14) 0%, transparent 45%)`,
-            }} />
-
-            {/* Halftone dot texture — comic-print feel */}
-            <div style={{
-              position: 'absolute', inset: 0, opacity: 0.5,
-              backgroundImage: `radial-gradient(rgba(${rgbVar}, 0.35) 1px, transparent 1.4px)`,
-              backgroundSize: '7px 7px',
-              maskImage: 'linear-gradient(180deg, black 0%, transparent 70%)',
-              WebkitMaskImage: 'linear-gradient(180deg, black 0%, transparent 70%)',
-            }} />
-
-            {/* Foil sheen sweep on hover */}
-            <div
-              className="pcard-shine"
-              style={{
-                position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none',
-                background: 'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.22) 48%, rgba(255,255,255,0.05) 55%, transparent 70%)',
-                opacity: 0,
-              }}
-            />
-
-            {/* Corner cut accents */}
-            <div style={{
-              position: 'absolute', top: 0, left: 0, width: 0, height: 0,
-              borderTop: `26px solid rgba(${rgbVar}, 0.5)`, borderRight: '26px solid transparent',
-            }} />
-            <div style={{
-              position: 'absolute', bottom: 0, right: 0, width: 0, height: 0,
-              borderBottom: `26px solid rgba(${rgbVar}, 0.22)`, borderLeft: '26px solid transparent',
-            }} />
-
-            {/* Issue badge */}
-            <div style={{
-              position: 'absolute', top: 12, left: 12,
-              fontFamily: 'ui-monospace, monospace', fontSize: 10, fontWeight: 700,
-              letterSpacing: '0.06em', color: `rgb(${rgbVar})`,
-              padding: '3px 8px', borderRadius: 100,
-              backgroundColor: `rgba(${rgbVar}, 0.14)`, border: `1px solid rgba(${rgbVar}, 0.4)`,
-            }}>
-              FEATURE {String(issueNo).padStart(2, '0')}
-            </div>
-
-            {/* ORG ribbon */}
-            {project.isOrg && (
-              <div style={{
-                position: 'absolute', top: 16, right: -30, width: 110,
-                textAlign: 'center', transform: 'rotate(40deg)',
-                backgroundColor: `rgb(${rgbVar})`, color: 'var(--bg-base)',
-                fontSize: 9.5, fontWeight: 800, letterSpacing: '0.08em',
-                padding: '2px 0', boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
-              }}>
-                ORG
-              </div>
-            )}
-
-            {/* Title block */}
-            <div style={{
-              position: 'absolute', left: 18, right: 18, top: '38%',
-              display: 'flex', flexDirection: 'column', gap: 10,
-            }}>
-              <h3 style={{
-                fontSize: 'clamp(1.35rem, 6vw, 1.7rem)', fontWeight: 800, lineHeight: 1.08,
-                color: 'var(--text-heading)', letterSpacing: '-0.01em',
-                textShadow: `0 2px 18px rgba(${rgbVar}, 0.35)`,
-              }}>
-                {project.name}
-              </h3>
-              <div style={{ width: 46, height: 4, borderRadius: 2, backgroundColor: `rgb(${rgbVar})` }} />
-              <p style={{
-                fontSize: 12.5, lineHeight: 1.55, color: 'var(--text-muted)',
-                display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden',
-              }}>
-                {project.description}
-              </p>
-            </div>
-
-            {/* Footer: language + flip hint */}
-            <div style={{
-              position: 'absolute', left: 18, right: 18, bottom: 16,
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            }}>
-              <span style={{
-                fontSize: 10.5, fontWeight: 700, padding: '3px 9px', borderRadius: 6,
-                color: '#0a0f18', backgroundColor: langColor,
-              }}>
-                {project.language}
-              </span>
-              <span
-                className="pcard-hint"
-                style={{
-                  fontFamily: 'ui-monospace, monospace', fontSize: 10, color: 'var(--text-muted)',
-                  opacity: 0.65, transition: 'opacity 0.2s',
-                }}
-              >
-                ↻ flip
-              </span>
-            </div>
-          </div>
-
-          {/* ══ BACK — details & links ══ */}
-          <div
-            style={{
-              position: 'absolute', inset: 0,
-              backfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
-              borderRadius: 18,
-              border: `2px solid rgba(${rgbVar}, 0.4)`,
-              boxShadow: `0 10px 34px rgba(0,0,0,0.5)`,
-              backgroundColor: 'var(--bg-card-solid)',
-              display: 'flex', flexDirection: 'column',
-              padding: '18px 18px 16px',
-              overflow: 'hidden',
-            }}
-          >
-            <div style={{
-              position: 'absolute', top: 0, left: 0, right: 0, height: 3,
-              background: `linear-gradient(90deg, rgb(${rgbVar}), transparent)`,
-            }} />
-
-            <h4 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-heading)', marginBottom: 3, lineHeight: 1.25 }}>
-              {project.name}
-            </h4>
-            <span style={{ fontSize: 10.5, color: `rgb(${rgbVar})`, fontFamily: 'ui-monospace, monospace', marginBottom: 10 }}>
-              {project.language}{project.isOrg ? ' · Vetri-Namathey' : ''}
-            </span>
-
-            <div style={{ flex: 1, overflowY: 'auto', paddingRight: 2 }}>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {project.bullets.slice(0, 4).map((b, i) => (
-                  <li key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-                    <span style={{ color: `rgb(${rgbVar})`, fontSize: 11, fontWeight: 700, flexShrink: 0, marginTop: 1 }}>▸</span>
-                    <span style={{ color: 'var(--text-body)', fontSize: 11.5, lineHeight: 1.5 }}>{b}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 10 }}>
-                {project.topics.slice(0, 4).map(t => (
-                  <span key={t} style={{
-                    fontSize: 9.5, padding: '2px 7px', borderRadius: 100,
-                    backgroundColor: `rgba(${rgbVar}, 0.1)`, color: `rgb(${rgbVar})`,
-                    border: `1px solid rgba(${rgbVar}, 0.25)`,
-                  }}>{t}</span>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexShrink: 0 }}>
-              <a
-                href={project.github_url} target="_blank" rel="noopener noreferrer"
-                style={{
-                  flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  padding: '9px 10px', borderRadius: 8,
-                  backgroundColor: `rgb(${rgbVar})`, color: 'var(--bg-base)',
-                  fontSize: 12, fontWeight: 700, textDecoration: 'none',
-                }}
-              >
-                <FaGithub size={12} /> Code
-              </a>
-              {project.demo_url && (
-                <a
-                  href={project.demo_url} target="_blank" rel="noopener noreferrer"
-                  style={{
-                    flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                    padding: '9px 10px', borderRadius: 8,
-                    border: `1px solid rgba(${rgbVar}, 0.5)`, color: `rgb(${rgbVar})`,
-                    fontSize: 12, fontWeight: 700, textDecoration: 'none', backgroundColor: 'transparent',
-                  }}
-                >
-                  <FaExternalLinkAlt size={10} /> Demo
-                </a>
-              )}
-            </div>
-          </div>
-          </div>
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
 
 // ── Marquee sign — chasing bulbs, flickering neon ─────────────────────────
 function MarqueeSign({ total }: { total: number }) {
@@ -521,7 +369,7 @@ function MarqueeSign({ total }: { total: number }) {
           NOW SHOWING
         </div>
         <div style={{ marginTop: 4, fontFamily: 'ui-monospace, monospace', fontSize: '0.64rem', letterSpacing: '0.2em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-          ★ {total} features · 2 screens ★
+          ★ {total} screens · {total} films ★
         </div>
       </div>
       {bulbRow(true)}
@@ -529,285 +377,6 @@ function MarqueeSign({ total }: { total: number }) {
   );
 }
 
-// ── Category row — a "screen": curtains, projector beam, film-strip edges ──
-function CategoryRow({
-  shelf, projects, isInView, baseDelay, screenNo,
-}: {
-  shelf: 'ai' | 'other'; projects: Project[]; isInView: boolean; baseDelay: number; screenNo: number;
-}) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const topStripRef = useRef<HTMLDivElement>(null);
-  const botStripRef = useRef<HTMLDivElement>(null);
-  const meta = SHELF_META[shelf];
-  const [reel, setReel] = useState<{ on: boolean; spot: number }>({ on: false, spot: -1 });
-
-  // Curtains part the first time the screen is mostly in frame
-  const curtainOpen = useInView(stageRef, { once: true, amount: 0.45 });
-  const curtainOpenRef = useRef(false);
-  const playedRef = useRef(false);
-  const lastInputRef = useRef(0);
-
-  useEffect(() => {
-    curtainOpenRef.current = curtainOpen;
-    if (!curtainOpen) return;
-    const t = window.setTimeout(() => cinema.whoosh(), 250);
-    return () => clearTimeout(t);
-  }, [curtainOpen]);
-
-  // Film perforations travel with the row, whether panned by the reel or by hand
-  const syncStrips = () => {
-    const el = rowRef.current;
-    if (!el) return;
-    const pos = `${-el.scrollLeft}px 3px, 0 0`;
-    if (topStripRef.current) topStripRef.current.style.backgroundPosition = pos;
-    if (botStripRef.current) botStripRef.current.style.backgroundPosition = pos;
-  };
-
-  // Showreel / trailer. Triggered by the credits roll (which holds the page) or
-  // automatically when the screen has been in frame for a moment. We dolly along
-  // the whole row and spotlight each card in turn so nothing hides off-screen.
-  // Any viewer input cancels it.
-  useEffect(() => {
-    const el = rowRef.current;
-    const stage = stageRef.current;
-    if (!el || !stage) return;
-    let abort: (() => void) | null = null;
-    const waiters: Array<() => void> = [];
-    const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-
-    const onReel = (ev: Event) => {
-      const done = (ev as CustomEvent<{ done?: () => void }>).detail?.done;
-      if (done) waiters.push(done);
-      if (abort) return; // already running — waiter is released when it ends
-      playedRef.current = true;
-      let cancelled = false;
-      let raf = 0;
-      let timer = 0;
-      let lastIdx = -1;
-
-      const onInput = (e: Event) => {
-        if (e.target instanceof Element && e.target.closest('[data-theatre-hud]')) return;
-        end();
-      };
-      const end = () => {
-        if (cancelled) return;
-        cancelled = true;
-        cancelAnimationFrame(raf);
-        clearTimeout(timer);
-        el.removeEventListener('theatre-reel-cancel', end);
-        INPUTS.forEach(t => window.removeEventListener(t, onInput));
-        abort = null;
-        setReel({ on: false, spot: -1 });
-        waiters.splice(0).forEach(fn => fn());
-      };
-      abort = end;
-      el.addEventListener('theatre-reel-cancel', end);
-      INPUTS.forEach(t => window.addEventListener(t, onInput, { passive: true }));
-
-      const wait = (ms: number) => new Promise<void>(res => { timer = window.setTimeout(res, ms); });
-      const tween = (from: number, to: number, ms: number) => new Promise<void>(res => {
-        const t0 = performance.now();
-        const step = (now: number) => {
-          if (cancelled) return;
-          const p = Math.min(1, (now - t0) / ms);
-          const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // easeInOutCubic
-          el.scrollLeft = from + (to - from) * e;
-          const max = el.scrollWidth - el.clientWidth;
-          const idx = max > 0 ? Math.round((el.scrollLeft / max) * (el.children.length - 1)) : 0;
-          if (idx !== lastIdx) { lastIdx = idx; cinema.tick(idx % 8); }
-          setReel(r => (r.on && r.spot === idx ? r : { on: true, spot: idx }));
-          if (p < 1) raf = requestAnimationFrame(step); else res();
-        };
-        raf = requestAnimationFrame(step);
-      });
-
-      (async () => {
-        const max = el.scrollWidth - el.clientWidth;
-        if (max <= 4) { await wait(500); }
-        else {
-          setReel({ on: true, spot: el.scrollLeft > 8 ? el.children.length - 1 : 0 });
-          if (el.scrollLeft > 8) await tween(el.scrollLeft, 0, 800); // rewind if it was already panned
-          await wait(900);
-          await tween(0, max, Math.max(3800, (max / 135) * 1000));
-          await wait(1200);
-        }
-        end();
-      })();
-    };
-    el.addEventListener('theatre-reel', onReel);
-
-    // Auto-trailer: when this screen has sat in frame a moment and the page is still
-    let visible = false;
-    let visTimer = 0;
-    const autoCheck = () => {
-      window.clearTimeout(visTimer);
-      if (!visible || playedRef.current || abort) return;
-      const blocked =
-        !curtainOpenRef.current ||
-        document.documentElement.dataset.rolling === '1' || // credits roll triggers it itself
-        document.documentElement.dataset.cinema === '1' ||  // full-screen theatre is open
-        Date.now() - lastInputRef.current < 800 ||
-        !!el.querySelector('[aria-pressed="true"]') ||     // a card is flipped open — leave it be
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (blocked) { visTimer = window.setTimeout(autoCheck, 700); return; }
-      el.dispatchEvent(new CustomEvent('theatre-reel', { detail: {} }));
-    };
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= 0.5;
-      window.clearTimeout(visTimer);
-      if (visible) visTimer = window.setTimeout(autoCheck, 1900); // after the curtains have parted
-    }, { threshold: [0, 0.5] });
-    io.observe(stage);
-
-    const noteInput = () => { lastInputRef.current = Date.now(); };
-    const NOTE = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll'] as const;
-    NOTE.forEach(t => window.addEventListener(t, noteInput, { passive: true }));
-
-    return () => {
-      el.removeEventListener('theatre-reel', onReel);
-      NOTE.forEach(t => window.removeEventListener(t, noteInput));
-      window.clearTimeout(visTimer);
-      io.disconnect();
-      abort?.();
-    };
-  }, []);
-
-  const handleWheel = (e: React.WheelEvent) => {
-    const el = rowRef.current;
-    if (!el) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      el.scrollLeft += e.deltaY * 0.8;
-    }
-  };
-
-  const rgb = meta.rgbVar;
-  const stripStyle = (edge: 'top' | 'bottom'): React.CSSProperties => ({
-    position: 'absolute', left: 0, right: 0, height: 12, zIndex: 3, pointerEvents: 'none',
-    [edge]: 0,
-    backgroundImage: `linear-gradient(90deg, rgba(${rgb}, 0.7) 0 14px, transparent 14px), linear-gradient(rgba(2,6,12,0.88), rgba(2,6,12,0.88))`,
-    backgroundSize: '30px 6px, 100% 100%',
-    backgroundRepeat: 'repeat-x, no-repeat',
-    backgroundPosition: '0px 3px, 0 0',
-  });
-
-  return (
-    <div className="mb-16">
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
-        transition={{ duration: 0.5, delay: baseDelay }}
-        style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}
-      >
-        <span style={{
-          fontFamily: 'ui-monospace, monospace', fontSize: '0.66rem', fontWeight: 700,
-          letterSpacing: '0.22em', color: `rgb(${rgb})`, opacity: 0.85,
-        }}>
-          SCREEN {String(screenNo).padStart(2, '0')}
-        </span>
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: 7, padding: '5px 14px', borderRadius: 100,
-          fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' as const,
-          backgroundColor: `rgba(${rgb}, 0.14)`, border: `1px solid rgba(${rgb}, 0.4)`, color: `rgb(${rgb})`,
-          fontFamily: 'ui-monospace, monospace',
-        }}>
-          <meta.icon style={{ fontSize: '0.72rem' }} />
-          {meta.label}
-        </span>
-        <div style={{ flex: 1, minWidth: 40, height: 1, background: `linear-gradient(90deg, rgba(${rgb}, 0.35), transparent)` }} />
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', fontFamily: 'ui-monospace, monospace' }}>
-          {reel.on ? (
-            <span style={{ color: `rgb(${rgb})` }}>
-              ▶ now showing {String(Math.max(reel.spot, 0) + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-            </span>
-          ) : (
-            <>{projects.length} features · scroll ↔</>
-          )}
-        </span>
-      </motion.div>
-
-      <div ref={stageRef} style={{ position: 'relative', overflow: 'hidden', borderRadius: 14 }}>
-        {/* Projector beam */}
-        <motion.div
-          aria-hidden
-          animate={{ opacity: [0.55, 0.9, 0.6, 0.95, 0.65] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none',
-            clipPath: 'polygon(38% 0, 62% 0, 100% 100%, 0 100%)',
-            background: `linear-gradient(180deg, rgba(${rgb}, 0.22), transparent 85%)`,
-          }}
-        />
-
-        <div ref={topStripRef} aria-hidden style={stripStyle('top')} />
-
-        <div
-          ref={rowRef}
-          data-reel
-          onWheel={handleWheel}
-          onScroll={syncStrips}
-          style={{
-            position: 'relative', zIndex: 1,
-            display: 'flex', gap: 22,
-            overflowX: 'auto',
-            padding: '30px 18px 36px',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none' as React.CSSProperties['msOverflowStyle'],
-          }}
-        >
-          {projects.map((p, i) => (
-            <ProjectCard
-              key={p.id}
-              project={p}
-              delay={baseDelay + 0.08 + i * 0.06}
-              isInView={isInView}
-              rgbVar={rgb}
-              issueNo={i + 1}
-              reel={reel.on}
-              spot={reel.on && reel.spot === i}
-            />
-          ))}
-        </div>
-
-        <div ref={botStripRef} aria-hidden style={stripStyle('bottom')} />
-
-        {/* Velvet curtains — part to reveal the screen */}
-        {(['l', 'r'] as const).map(side => (
-          <motion.div
-            key={side}
-            aria-hidden
-            initial={false}
-            animate={{ x: curtainOpen ? (side === 'l' ? '-101%' : '101%') : '0%' }}
-            transition={{ duration: 1.5, delay: 0.3, ease: [0.77, 0, 0.175, 1] }}
-            style={{
-              position: 'absolute', top: 0, bottom: 0, [side === 'l' ? 'left' : 'right']: 0,
-              width: '50.5%', zIndex: 8, pointerEvents: 'none',
-              backgroundColor: 'var(--bg-base)',
-              backgroundImage: `repeating-linear-gradient(90deg, rgba(0,0,0,0.62) 0 12px, rgba(${rgb}, 0.14) 12px 26px, rgba(0,0,0,0.62) 26px 38px)`,
-              boxShadow: side === 'l' ? `inset -16px 0 32px rgba(${rgb}, 0.4)` : `inset 16px 0 32px rgba(${rgb}, 0.4)`,
-            }}
-          />
-        ))}
-        <motion.div
-          aria-hidden
-          animate={{ opacity: curtainOpen ? 0 : 1, scale: curtainOpen ? 1.2 : 1 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          style={{
-            position: 'absolute', inset: 0, zIndex: 9, pointerEvents: 'none',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-            fontFamily: 'ui-monospace, monospace', fontSize: '0.8rem', fontWeight: 700,
-            letterSpacing: '0.4em', color: `rgb(${rgb})`, textShadow: `0 0 18px rgba(${rgb}, 0.7)`,
-          }}
-        >
-          ▶ SCREEN {String(screenNo).padStart(2, '0')}
-        </motion.div>
-      </div>
-    </div>
-  );
-}
-
-// ── Main section ─────────────────────────────────────────────────────────
 export default function Projects() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: false, amount: 0.04 });
@@ -816,31 +385,13 @@ export default function Projects() {
   const otherProjects = allProjects.filter(p => p.shelf === 'other');
   const playlist      = [...aiProjects, ...otherProjects];
   const [theatreOpen, setTheatreOpen] = useState(false);
+  // undefined → the theatre opens in its lobby; a number → straight into that project's film
+  const [theatreStart, setTheatreStart] = useState<number | undefined>(undefined);
+  const openScreen = (i: number) => { cinema.whoosh(); setTheatreStart(i); setTheatreOpen(true); };
 
   return (
     <section id="projects" ref={ref} className="relative" style={{ backgroundColor: 'var(--bg-base)' }}>
       <style>{`
-        .pcard-face:hover .pcard-shine,
-        .pcard-face.is-spot .pcard-shine { animation: pcard-sweep 1s ease; }
-        .pcard-face:hover .pcard-hint { opacity: 1; }
-        .pt-launch {
-          display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; cursor: pointer;
-          padding: 10px 22px 10px 12px; border-radius: 999px; text-align: left;
-          font-family: ui-monospace, monospace; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-          color: var(--color-primary); background: rgba(var(--color-primary-rgb), 0.08);
-          border: 1px solid rgba(var(--color-primary-rgb), 0.55);
-          animation: pt-glow 2.6s ease-in-out infinite; transition: background 0.25s, transform 0.25s;
-        }
-        .pt-launch:hover { background: rgba(var(--color-primary-rgb), 0.18); transform: translateY(-2px); }
-        .pt-launch-icon {
-          display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%;
-          background: var(--color-primary); color: var(--bg-base); font-size: 0.85rem; padding-left: 3px;
-        }
-        .pt-launch-sub { font-size: 0.6rem; font-weight: 500; letter-spacing: 0.14em; color: var(--text-muted); }
-        @keyframes pt-glow {
-          0%, 100% { box-shadow: 0 0 10px rgba(var(--color-primary-rgb), 0.18); }
-          50% { box-shadow: 0 0 28px rgba(var(--color-primary-rgb), 0.5); }
-        }
         .mq-bulb { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--color-primary-rgb), 0.22); animation: mq-chase 1.4s linear infinite; }
         @keyframes mq-chase {
           0%, 18% { background: var(--color-primary); box-shadow: 0 0 8px var(--color-primary), 0 0 18px rgba(var(--color-primary-rgb), 0.6); }
@@ -849,11 +400,6 @@ export default function Projects() {
         @keyframes mq-flicker {
           0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
           20%, 24%, 55% { opacity: 0.55; }
-        }
-        @keyframes pcard-sweep {
-          from { transform: translateX(-60%); opacity: 0; }
-          20%  { opacity: 1; }
-          to   { transform: translateX(60%); opacity: 0; }
         }
       `}</style>
 
@@ -877,26 +423,13 @@ export default function Projects() {
               What I&apos;ve Built<span className="text-primary">.</span>
             </h2>
             <div className="h-px mt-5" style={{ background: 'linear-gradient(90deg, var(--color-primary), transparent)', maxWidth: 200 }} />
-            <button
-              type="button"
-              className="pt-launch"
-              onClick={() => { cinema.whoosh(); setTheatreOpen(true); }}
-              aria-haspopup="dialog"
-            >
-              <span className="pt-launch-icon">▶</span>
-              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                <span>View what I built as a theatre</span>
-                <span className="pt-launch-sub">{playlist.length} features · each plays like a movie · ~{screeningMinutes(playlist)} min</span>
-              </span>
-            </button>
             <p className="mt-4 text-sm" style={{ color: 'var(--text-muted)' }}>
-              The curtains part and the reel rolls through every feature — hover or click a card to flip it, or scroll a screen with your wheel
+              Every project is its own screen — click one and the curtains open, the house lights go down and its film begins
             </p>
           </motion.div>
 
-          <CategoryRow shelf="ai" projects={aiProjects} isInView={isInView} baseDelay={0.1} screenNo={1} />
-          <CategoryRow shelf="other" projects={otherProjects} isInView={isInView} baseDelay={0.2} screenNo={2} />
-          <ProjectsTheatre open={theatreOpen} onClose={() => setTheatreOpen(false)} projects={playlist} />
+          <ProjectScreens projects={playlist} onOpen={openScreen} />
+          <ProjectsTheatre open={theatreOpen} onClose={() => setTheatreOpen(false)} projects={playlist} startIndex={theatreStart} />
 
         </div>
       </div>

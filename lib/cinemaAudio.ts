@@ -424,11 +424,11 @@ class CinemaAudio {
     this.beginScore();
   }
 
-  /** Fade the score out and restore the ambient bed. */
-  stopScore() {
+  /** Fade the score out and restore the ambient bed. `immediate` cuts it dead (within ~100 ms). */
+  stopScore(immediate = false) {
     this.scoreWanted = false;
     this.scorePaused = false;
-    this.endScore();
+    this.endScore(immediate);
   }
 
   /** 0..1 — how full the cue plays (arpeggio level, string brightness, timpani weight). */
@@ -648,7 +648,7 @@ class CinemaAudio {
     }
   }
 
-  private endScore() {
+  private endScore(fast = false) {
     const ctx = this.ctx;
     if (this.scoreTimer !== null) clearInterval(this.scoreTimer);
     this.scoreTimer = null;
@@ -658,14 +658,14 @@ class CinemaAudio {
     this.scoreBus = null;
     if (bus) {
       bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.7);
-      window.setTimeout(() => { try { bus.disconnect(); } catch { /* already gone */ } }, 4500);
+      bus.gain.setTargetAtTime(0, ctx.currentTime, fast ? 0.012 : 0.7);
+      window.setTimeout(() => { try { bus.disconnect(); } catch { /* already gone */ } }, fast ? 160 : 4500);
     }
     this.ambBus.gain.setTargetAtTime(LEVELS.ambient, ctx.currentTime, 1.5);
-    this.endTrack();
+    this.endTrack(fast);
   }
 
-  private endTrack() {
+  private endTrack(fast = false) {
     const ctx = this.ctx;
     const src = this.trackSrc;
     const bus = this.trackBus;
@@ -679,12 +679,13 @@ class CinemaAudio {
     if (!ctx) return;
     if (bus) {
       bus.gain.cancelScheduledValues(ctx.currentTime);
-      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
+      bus.gain.setTargetAtTime(0, ctx.currentTime, fast ? 0.012 : 0.6);
     }
+    if (fast) { try { src?.stop(ctx.currentTime + 0.1); } catch { /* already stopped */ } }
     window.setTimeout(() => {
       try { src?.stop(); } catch { /* already stopped */ }
       try { bus?.disconnect(); } catch { /* gone */ }
-    }, 3500);
+    }, fast ? 200 : 3500);
   }
 
   /** Look-ahead scheduler: keeps ~1s of the score queued on the audio clock. */

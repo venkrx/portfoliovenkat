@@ -9,31 +9,52 @@ import { useMemo } from 'react';
 export type ArtKind =
   | 'blinds' | 'stream' | 'helix' | 'neural' | 'lattice' | 'wave'
   | 'dag' | 'wire' | 'radar' | 'table' | 'hex' | 'automata';
-export type Format = 'IMAX' | 'SCOPE';
+export type Format = 'IMAX' | 'SCOPE' | 'SCREENX' | 'FOURDX' | 'DOLBY' | 'INFINITY';
 
 export interface Theme { accent: string; genre: string; format: Format; art: ArtKind }
 
 export const DEFAULT_THEME: Theme = { accent: '#00ff41', genre: 'An original feature', format: 'IMAX', art: 'stream' };
 
 export const THEMES: Record<number, Theme> = {
-  1:   { accent: '#e6b422', genre: 'A courtroom thriller',          format: 'SCOPE', art: 'blinds' },
-  4:   { accent: '#22d3ee', genre: 'A data-stream odyssey',         format: 'IMAX',  art: 'stream' },
-  5:   { accent: '#ff5c9a', genre: 'A bio sci-fi',                  format: 'SCOPE', art: 'helix' },
-  101: { accent: '#a78bfa', genre: 'A neural epic',                 format: 'IMAX',  art: 'neural' },
-  102: { accent: '#ff9f43', genre: 'A materials-science mystery',   format: 'SCOPE', art: 'lattice' },
-  103: { accent: '#4f8cff', genre: 'A time-bending chronicle',      format: 'IMAX',  art: 'wave' },
-  104: { accent: '#a3e635', genre: 'A probability noir',            format: 'SCOPE', art: 'dag' },
-  2:   { accent: '#fb7185', genre: 'A design drama',                format: 'IMAX',  art: 'wire' },
-  3:   { accent: '#4ade80', genre: 'A food-safety thriller',        format: 'SCOPE', art: 'radar' },
-  105: { accent: '#2dd4bf', genre: 'A tale of tables',              format: 'IMAX',  art: 'table' },
-  106: { accent: '#ff4d4d', genre: 'A cyber heist',                 format: 'SCOPE', art: 'hex' },
-  107: { accent: '#cbd5e1', genre: 'A machine-theory mystery',      format: 'IMAX',  art: 'automata' },
+  1:   { accent: '#e6b422', genre: 'A courtroom thriller',          format: 'SCOPE',    art: 'blinds' },
+  4:   { accent: '#22d3ee', genre: 'A data-stream odyssey',         format: 'IMAX',     art: 'stream' },
+  5:   { accent: '#ff5c9a', genre: 'A bio sci-fi',                  format: 'INFINITY', art: 'helix' },
+  101: { accent: '#a78bfa', genre: 'A medical epic',                 format: 'DOLBY',    art: 'neural' },
+  102: { accent: '#ff9f43', genre: 'A materials-science mystery',   format: 'SCOPE',    art: 'lattice' },
+  103: { accent: '#4f8cff', genre: 'A time-bending chronicle',      format: 'SCREENX',  art: 'wave' },
+  104: { accent: '#a3e635', genre: 'A probability noir',            format: 'DOLBY',    art: 'dag' },
+  108: { accent: '#e879f9', genre: 'A diagnostic drama',            format: 'SCOPE',    art: 'radar' },
+  109: { accent: '#818cf8', genre: 'A tale of twin minds',          format: 'IMAX',     art: 'wire' },
+  110: { accent: '#fde047', genre: 'A power-grid thriller',         format: 'SCREENX',  art: 'hex' },
+  111: { accent: '#ff7a59', genre: 'A heat-wave heist',             format: 'FOURDX',   art: 'lattice' },
+  112: { accent: '#38bdf8', genre: 'A voice-of-hope drama',         format: 'DOLBY',    art: 'wave' },
+  113: { accent: '#fda4af', genre: 'A near-miss road noir',         format: 'INFINITY', art: 'helix' },
+  114: { accent: '#86efac', genre: 'A rehearsal-room comedy',       format: 'SCOPE',    art: 'blinds' },
+  2:   { accent: '#fb7185', genre: 'A design drama',                format: 'IMAX',     art: 'wire' },
+  3:   { accent: '#4ade80', genre: 'A food-safety thriller',        format: 'FOURDX',   art: 'radar' },
+  105: { accent: '#2dd4bf', genre: 'A bidding-war drama',              format: 'SCREENX',  art: 'table' },
+  106: { accent: '#ff4d4d', genre: 'A cyber heist',                 format: 'FOURDX',   art: 'hex' },
+  107: { accent: '#cbd5e1', genre: 'A silent-sketch fable',      format: 'INFINITY', art: 'automata' },
 };
 
-export const FORMAT_LABEL: Record<Format, string> = {
-  IMAX: 'Filmed for IMAX · 1.43:1',
-  SCOPE: 'In CinemaScope · 2.39:1',
+// Everything the UI says about a screen format
+export interface FormatInfo {
+  name: string;        // big title on the opening card
+  ratio: number;       // aspect ratio of the screen on the page
+  short: string;       // little badge on the screen
+  label: string;       // studio-card line
+  tag: string;         // opening-card sub line
+  credit: [string, string]; // end-credits role + value
+}
+export const FORMAT_INFO: Record<Format, FormatInfo> = {
+  IMAX:     { name: 'IMAX',            ratio: 1.43, short: 'IMAX · 1.43',       label: 'Filmed for IMAX · 1.43:1',            tag: '1.43 : 1 · the big screen',          credit: ['Presented in', 'IMAX · 1.43:1'] },
+  SCOPE:    { name: 'CINEMASCOPE',     ratio: 2.39, short: 'SCOPE · 2.39',      label: 'In CinemaScope · 2.39:1',             tag: '2.39 : 1 · widescreen',              credit: ['Shot in', 'CinemaScope · 2.39:1'] },
+  SCREENX:  { name: 'SCREENX',         ratio: 2.9,  short: 'SCREENX · 270°',    label: 'In ScreenX · 270° wraparound',        tag: '270° · three screens, one picture',  credit: ['Presented in', 'ScreenX · 270°'] },
+  FOURDX:   { name: '4DX',             ratio: 1.78, short: '4DX · MOTION',      label: 'In 4DX · motion & effects',           tag: 'motion · wind · rain · fog',         credit: ['Experienced in', '4DX · motion seats'] },
+  DOLBY:    { name: 'DOLBY CINEMA',    ratio: 2.0,  short: 'DOLBY · ATMOS',     label: 'In Dolby Cinema · Vision + Atmos',    tag: 'vision + atmos · sound that moves',  credit: ['Mixed in', 'Dolby Atmos'] },
+  INFINITY: { name: 'INFINITY VISION', ratio: 2.1,  short: 'INFINITY · CURVED', label: 'In Infinity Vision · curved dome',    tag: 'the curved dome · edge to edge',     credit: ['Projected in', 'Infinity Vision'] },
 };
+export const FORMAT_LABEL = Object.fromEntries(Object.entries(FORMAT_INFO).map(([k, v]) => [k, v.label])) as Record<Format, string>;
 
 const hexA = (hex: string, a: number) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
 
