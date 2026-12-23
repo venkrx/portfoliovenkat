@@ -216,7 +216,6 @@ export default function IntroScreen() {
     finishedRef.current = true;
     document.body.style.overflow = '';
     document.documentElement.removeAttribute('data-intro');
-    try { sessionStorage.setItem('ksv-intro-seen', '1'); } catch { /* ignore */ }
     stageRef.current = 'off';
     setStage('off');
   }, []);
@@ -235,12 +234,10 @@ export default function IntroScreen() {
     window.setTimeout(finish, DISSOLVE_MS + 150);
   }, [finish, setPhase]);
 
-  // Decide whether to show the intro at all
+  // The title sequence plays on every load / reload (only reduced-motion visitors skip it)
   useEffect(() => {
-    let seen = false;
-    try { seen = !!sessionStorage.getItem('ksv-intro-seen'); } catch { /* ignore */ }
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (seen || reduceMotion) {
+    if (reduceMotion) {
       document.documentElement.removeAttribute('data-intro');
       setPhase('done');
       return;

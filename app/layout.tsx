@@ -26,7 +26,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             // Also flags "the title sequence is about to play" so CSS can paint
             // cinema-black from the very first frame (no flash of the page).
-            __html: `(function(){var t=localStorage.getItem('portfolio-theme')||'dark';document.documentElement.className=t;try{if(!sessionStorage.getItem('ksv-intro-seen')&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.setAttribute('data-intro','1');}catch(e){}})();`,
+            __html: `(function(){var t=localStorage.getItem('portfolio-theme')||'dark';document.documentElement.className=t;try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.setAttribute('data-intro','1');}catch(e){}})();`,
           }}
         />
       </head>
